@@ -68,7 +68,7 @@ internal sealed class PictureWindow:NativeWindow,IDisposable {
     public PictureWindow(IntPtr owner){
         ParentHandle=owner;
         var cp=new CreateParams();
-        cp.Caption="Sky Stickers";
+        cp.Caption="vscode-stickers";
         cp.Style=unchecked((int)0x80000000); // WS_POPUP
         cp.ExStyle=Win.LAYERED|Win.NOACTIVATE|Win.TRANSPARENT|Win.TOOLWINDOW;
         cp.Parent=owner;

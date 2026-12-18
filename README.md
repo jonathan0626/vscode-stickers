@@ -1,10 +1,10 @@
-# Sky Stickers · 晴空貼圖
+# vscode-stickers · 晴空貼圖
 
 在 VS Code 的檔案總管和編輯區放上喜歡的圖片。每個位置都能獨立換圖、調整大小，貼圖會跟著面板移動，滑鼠可以直接點選下方的檔案與文字。
 
 **Windows 10 / 11 x64**　·　**VS Code 桌面版 1.90 以上**　·　繁體中文介面
 
-[**下載 Windows 安裝包**](https://github.com/jonathan0626/sky-stickers/releases/download/v1.7.0/Sky-Stickers-1.7.0-Windows-x64.zip)　·　[單獨下載 VSIX](https://github.com/jonathan0626/sky-stickers/releases/download/v1.7.0/Sky-Stickers-1.7.0.vsix)　·　[完整使用手冊](extension/README.md)　·　[版本紀錄](https://github.com/jonathan0626/sky-stickers/releases)
+[**下載 Windows 安裝包**](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.7.1/vscode-stickers-1.7.1-windows-x64.zip)　·　[單獨下載 VSIX](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.7.1/vscode-stickers-1.7.1.vsix)　·　[完整使用手冊](extension/README.md)　·　[版本紀錄](https://github.com/jonathan0626/vscode-stickers/releases)
 
 ![主題分享預覽，檔案清單下方和空白編輯區中央各有一隻鯨魚，右下角有一隻企鵝](docs/preview.png)
 
@@ -12,7 +12,7 @@
 
 1. 下載上方的 **Windows 安裝包**，完整解壓縮，讓 `Install.cmd` 和 `.vsix` 留在同一個資料夾。雙擊 `Install.cmd`，依提示安裝。ZIP 內的 `README.html` 可以離線閱讀。
 2. 開啟 VS Code。若剛更新擴充套件，可在工作方便中斷時按 `Ctrl + Shift + P`，執行 `Developer: Reload Window`。
-3. 再按 `Ctrl + Shift + P`，搜尋 **Sky Stickers**，選 **開啟貼圖圖庫**。在「外觀」選擇晴空或夜空，就能使用快捷鍵和中央貼圖。
+3. 再按 `Ctrl + Shift + P`，搜尋 **開啟貼圖圖庫**。在「外觀」選擇晴空或夜空，就能使用快捷鍵和中央貼圖。
 
 也可以下載單獨的 VSIX，在 VS Code 按 `Ctrl + Shift + X`，從擴充功能面板的 `…` 選擇 **Install from VSIX…**。此版本為未簽章的本機擴充套件，安裝前請確認檔案來源。
 
@@ -45,6 +45,10 @@
 | `Ctrl + Alt + 7` | 開啟貼圖圖庫 |
 | `Ctrl + Alt + 8` | 切換深淺配色 |
 | `Ctrl + Alt + 9` | 顯示或隱藏右下角貼圖 |
+
+## 從舊版更新
+
+直接安裝新版 VSIX 即可。為了沿用原本的個人圖庫、配色與快捷鍵，擴充套件識別碼仍是 `sky-tools.sky-stickers`，已儲存的晴空、夜空主題名稱也維持原值。
 
 ## 從原始碼建置
 

@@ -35,7 +35,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $files = Get-Content -Encoding utf8 -LiteralPath 'pack-files.txt'
-    $vsix = Join-Path $dist ("Sky-Stickers-" + $spec.version + '.vsix')
+    $vsix = Join-Path $dist ("vscode-stickers-" + $spec.version + '.vsix')
     $temp = $vsix + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
     $zip = [IO.Compression.ZipFile]::Open($temp,[IO.Compression.ZipArchiveMode]::Create)
     try {

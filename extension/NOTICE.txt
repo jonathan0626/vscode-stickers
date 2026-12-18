@@ -1,4 +1,4 @@
-Sky Stickers · 晴空貼圖 1.7.0
+vscode-stickers · 晴空貼圖 1.7.1
 本套件只含下列兩張範例素材。這些檔案保持原始內容，僅重新命名。作者及授權連結請連同檔案一併保留。
 
 1. media/whale.png — Spouting Whale (U+1F433)
@@ -18,4 +18,4 @@ https://creativecommons.org/licenses/by/4.0/
 Original GIF, no changes.
 SHA-256: C9A795BE9168B351B10BA7B311D80DA6EEAB6641798A277D16C02B200AF3D39A
 
-The above licenses apply to the corresponding sample artwork. Sky Stickers is an independent project. Neither Google nor Microsoft sponsors or endorses it.
+The above licenses apply to the corresponding sample artwork. vscode-stickers is an independent project. Neither Google nor Microsoft sponsors or endorses it.

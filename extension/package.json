@@ -1,8 +1,8 @@
 {
   "name": "sky-stickers",
   "publisher": "sky-tools",
-  "version": "1.7.0",
-  "displayName": "Sky Stickers · 晴空貼圖",
+  "version": "1.7.1",
+  "displayName": "vscode-stickers · 晴空貼圖",
   "description": "貼圖固定在 Explorer 底部、空白編輯區中央和編輯區右下角。可分別換圖與調整大小，支援調色盤、資料夾圖示與主題分享。內附鯨魚 PNG 與企鵝 GIF。Windows x64。",
   "icon": "media/whale.png",
   "engines": {
@@ -43,17 +43,17 @@
     "iconThemes": [
       {
         "id": "sky-stickers-folders",
-        "label": "Sky Stickers · 鯨魚資料夾",
+        "label": "vscode-stickers · 鯨魚資料夾",
         "path": "./themes/folders.json"
       },
       {
         "id": "sky-stickers-all",
-        "label": "Sky Stickers · 滿滿鯨魚",
+        "label": "vscode-stickers · 滿滿鯨魚",
         "path": "./themes/all.json"
       },
       {
         "id": "sky-stickers-custom",
-        "label": "Sky Stickers · 自訂資料夾圖示",
+        "label": "vscode-stickers · 自訂資料夾圖示",
         "path": "./themes/custom-icon-theme.json",
         "_watch": true
       }
@@ -79,86 +79,86 @@
       {
         "command": "skyStickers.gallery",
         "title": "開啟貼圖圖庫",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.center",
         "title": "選擇空白畫面中央貼圖",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.import",
         "title": "匯入貼圖",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.folder",
         "title": "開啟貼圖資料夾",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.refresh",
         "title": "重新整理貼圖",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.settings",
         "title": "開啟貼圖設定",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.switchTheme",
         "title": "切換晴空與夜空",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.toggle",
         "title": "顯示或隱藏右下角貼圖",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.restore",
         "title": "還原配色與圖示並隱藏浮圖",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.palette",
         "title": "開啟調色盤",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.folders",
         "title": "自訂資料夾圖示",
-        "category": "Sky Stickers"
+        "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.exportTheme",
-        "category": "Sky Stickers",
+        "category": "vscode-stickers",
         "title": "匯出整套主題"
       },
       {
         "command": "skyStickers.importTheme",
-        "category": "Sky Stickers",
+        "category": "vscode-stickers",
         "title": "匯入整套主題"
       },
       {
         "command": "skyStickers.chooseLeft",
-        "category": "Sky Stickers",
+        "category": "vscode-stickers",
         "title": "預覽並更換檔案總管貼圖"
       },
       {
         "command": "skyStickers.toggleLeft",
-        "category": "Sky Stickers",
+        "category": "vscode-stickers",
         "title": "顯示或隱藏檔案總管貼圖"
       },
       {
         "command": "skyStickers.moveToExplorer",
-        "category": "Sky Stickers",
+        "category": "vscode-stickers",
         "title": "開啟 Explorer 並顯示底部貼圖"
       }
     ],
     "configuration": {
-      "title": "Sky Stickers · 晴空貼圖",
+      "title": "vscode-stickers · 晴空貼圖",
       "properties": {
         "skyStickers.showCorner": {
           "type": "boolean",
@@ -244,5 +244,9 @@
         }
       }
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jonathan0626/vscode-stickers.git"
   }
 }
