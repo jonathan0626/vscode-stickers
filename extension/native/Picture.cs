@@ -39,7 +39,10 @@ internal sealed class Picture:IDisposable {
     private Size lastSize;
     private Color lastColor;
     private int lastLimit;
+    // Bound cached, resized frames to about 34 MiB per sticker.
+    private const int SurfaceBudget = 9000000;
     private Bitmap[] surfaces;
+    private int surfaceCount, maxSurfaces;
     internal int Count {get{return frames.Count;}}
     internal double Duration {get{return duration;}}
     private static int U32(byte[] b,int i){return b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3];}
@@ -180,8 +183,8 @@ internal sealed class Picture:IDisposable {
         if(frames.Count==1){untilNext=115;return 0;}
         // Repeat playback of the entire original sticker. No interpolated poses.
         double position=time.Elapsed.TotalMilliseconds%duration;
-        int index=0;
-        while(index<ends.Count-1 && position>=ends[index])index++;
+        int index=ends.BinarySearch(position);
+        index=index<0?~index:Math.Min(index+1,ends.Count-1);
         untilNext=Math.Max(1,(int)Math.Ceiling(ends[index]-position));
         return index;
     }
@@ -192,9 +195,16 @@ internal sealed class Picture:IDisposable {
     internal Bitmap Surface(Size size,int limit,Color background,int frame){
         if(lastSize!=size||lastColor!=background||lastLimit!=limit){
             Clear();lastSize=size;lastLimit=limit;lastColor=background;
+            int capacity=Math.Max(1,SurfaceBudget/(size.Width*size.Height));
+            maxSurfaces=surfaces.Length<=capacity?capacity:capacity-1;
         }
         if(surfaces[frame]!=null)return surfaces[frame];
-        if((long)size.Width*size.Height*surfaces.Length>9000000)Clear();
+        // Keep a stable subset for long GIFs. Only the current overflow frame
+        // is transient, so a cache miss never purges all previously resized frames.
+        if(surfaceCount>=maxSurfaces){
+            if(scratch!=null)scratch.Dispose();
+            scratch=null;
+        }
         var b=new Bitmap(size.Width,size.Height,PixelFormat.Format32bppPArgb);
         using(var g=Graphics.FromImage(b))
         using(var attr=new ImageAttributes()){
@@ -207,9 +217,14 @@ internal sealed class Picture:IDisposable {
             var target=new Rectangle((size.Width-dimensions.Width)/2,(size.Height-dimensions.Height)/2,dimensions.Width,dimensions.Height);
             g.DrawImage(frames[frame],target,content.X,content.Y,content.Width,content.Height,GraphicsUnit.Pixel,attr);
         }
+        if(surfaceCount>=maxSurfaces)return scratch=b;
+        surfaceCount++;
         return surfaces[frame]=b;
     }
+    private Bitmap scratch;
     private void Clear(){
+        if(scratch!=null){scratch.Dispose();scratch=null;}
+        surfaceCount=0;
         if(surfaces==null)return;
         for(int i=0;i<surfaces.Length;i++)if(surfaces[i]!=null){surfaces[i].Dispose();surfaces[i]=null;}
     }

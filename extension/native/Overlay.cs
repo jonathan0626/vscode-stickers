@@ -273,6 +273,9 @@ internal static class ExplorerBox {
 internal sealed class Layer:IDisposable {
     private PictureWindow view;
     private Picture art;
+    private Rectangle lastPlace;
+    private int lastLimit,lastAlpha;
+    private Color lastBackground;
     private int current=-1;
     private string failed;
     internal string Status="off";
@@ -294,9 +297,12 @@ internal sealed class Layer:IDisposable {
             Hide();view=new PictureWindow(fg);
         }
         int index=art.Frame(out Next);
+        if(current==index && lastPlace==place && lastLimit==limit && lastAlpha==opacity &&
+           lastBackground==background && Win.IsWindowVisible(view.Handle))return;
         Bitmap surface=art.Surface(place.Size,limit,background,index);
         if(!view.PaintAt(place,surface,opacity)){Hide();return;}
-        current=index;
+        current=index;lastPlace=place;lastLimit=limit;lastAlpha=opacity;lastBackground=background;
+        if(!Companion.Diagnostics)return;
         int mask=Win.GetWindowLong(view.Handle,-20);
         int required=Win.NOACTIVATE|Win.TRANSPARENT|Win.LAYERED|Win.TOOLWINDOW;
         bool below=Win.GetAncestor(Win.WindowFromPoint(new Point(place.X+place.Width/2,place.Y+place.Height/2)),2)==fg;
@@ -306,6 +312,7 @@ internal sealed class Layer:IDisposable {
 }
 
 internal sealed class Companion:ApplicationContext {
+    internal static bool Diagnostics;
     private sealed class Options {
         internal int cornerSize,centerSize,alpha,pid,buttons,leftSize,leftAlpha;
         internal double zoom;
@@ -373,8 +380,7 @@ internal sealed class Companion:ApplicationContext {
         owner=IntPtr.Zero;rect=Rectangle.Empty;window=Rectangle.Empty;deadline=0;missed=0;buttonY=-1;pickerDeadline=0;picking=false;
         Report(why);
     }
-// Keep each corner on its own half of the editor. Reduce size only
-    // when a real obstruction blocks both the side and bottom routes.
+    // Reserve space for the center logo and shortcuts in an empty editor.
     internal static int FitCorner(Rectangle area,Rectangle logoRect,int shortcutTop,int rows,
         int requested,double scale,bool isLeft,bool editing,bool atBottom,out int pad,out int bottom){
         int limit=(int)Math.Min(620,Math.Min(requested*scale,Math.Min(area.Width*.40,area.Height*.45)));
@@ -416,7 +422,7 @@ internal sealed class Companion:ApplicationContext {
     private void Refresh(){
         if(done){timer.Stop();Hide("stopped");corner.Dispose();left.Dispose();logo.Dispose();ExitThread();return;}
         var o=opts;
-        if(o==null){Hide("hidden");return;}
+        if(o==null){if(last!="hidden")Hide("hidden");return;}
         IntPtr fg=Win.GetForegroundWindow();
         if(fg!=owner || owner==IntPtr.Zero){
             if(owner!=IntPtr.Zero)Hide("waiting");
@@ -428,20 +434,26 @@ internal sealed class Companion:ApplicationContext {
         Rectangle bounds=Win.Bounds(fg);
         long now=uptime.ElapsedMilliseconds;
         bool wantsExplorer=o.left!="off";
-        if(wantsExplorer&&(previous!=o||window!=bounds||now>=nextExplorer)){
+        bool layoutChange=false;
+        if(wantsExplorer&&(previous!=o||window.Size!=bounds.Size||now>=nextExplorer)){
             var surface=ExplorerBox.Read(fg);
+            var oldArea=explorerArea;
             explorerArea=surface.IsEmpty?Rectangle.Empty:Rectangle.Intersect(surface,bounds);
-            nextExplorer=uptime.ElapsedMilliseconds+(explorerArea.IsEmpty?620:250);
+            layoutChange=oldArea.Size!=explorerArea.Size;
+            nextExplorer=uptime.ElapsedMilliseconds+(explorerArea.IsEmpty?500:layoutChange?85:250);
+        }else if(wantsExplorer&&window.Location!=bounds.Location&&!explorerArea.IsEmpty){
+            explorerArea.Offset(bounds.X-window.X,bounds.Y-window.Y);
         }else if(!wantsExplorer){
             if(nextExplorer!=0)ExplorerBox.Clear();
             nextExplorer=0;explorerArea=Rectangle.Empty;
         }
-        if(window.Size!=bounds.Size||previous!=o||now>=deadline){
+        if(window.Size!=bounds.Size||previous!=o||layoutChange||now>=deadline){
+            var oldRect=rect;
             var box=EditorBox.Read(fg);
             if(!box.IsEmpty){rect=Rectangle.Intersect(box,bounds);missed=0;}
             else{missed++;rect=Rectangle.Empty;}
             buttonY=(!rect.IsEmpty&&o.center!="off"&&o.buttons!=0)?EditorBox.FirstActionTop(rect):-1;
-            deadline=now+(missed>0?Math.Min(missed*240,1800):460);
+            deadline=uptime.ElapsedMilliseconds+(missed>0?Math.Min(missed*240,1800):oldRect.Size!=rect.Size?90:360);
             previous=o;
         }else if(bounds.Location!=window.Location&&!rect.IsEmpty){
             rect.Offset(bounds.X-window.X,bounds.Y-window.Y);
@@ -493,11 +505,14 @@ internal sealed class Companion:ApplicationContext {
         if((o.corner!="off" && corner.Key=="off")||(o.center!="off" && logo.Key=="off")||(o.left!="off" && left.Key=="off")){
             Report("invalid-image");return;
         }
-        Report("visible "+rect.Width+" "+rect.Height+" "+shortcutTop+" "+(buttonY==-1?0:1)+"|"+corner.Status+"|"+logo.Status+"|"+corner.Index+" "+logo.Index+"|"+left.Status+"|"+left.Index+"|"+"explorer");
+        // Emit one transition per visible state. Per-frame diagnostics are opt-in.
+        if(Diagnostics)Report("visible "+rect.Width+" "+rect.Height+" "+shortcutTop+" "+(buttonY==-1?0:1)+"|"+corner.Status+"|"+logo.Status+"|"+corner.Index+" "+logo.Index+"|"+left.Status+"|"+left.Index+"|explorer");
+        else Report("visible");
     }
     [STAThread]
     static void Main(string[] args){
-        if(args.Length!=1)return;
+        Diagnostics=args.Length==2&&args[1]=="--diagnostics";
+        if(args.Length!=1&&!Diagnostics)return;
         Picture.Library=Path.GetFullPath(args[0]);
         try{Win.SetProcessDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){Win.SetProcessDPIAware();}
         Application.Run(new Companion());

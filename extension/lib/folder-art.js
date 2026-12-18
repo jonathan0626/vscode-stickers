@@ -4,7 +4,7 @@ const path=require('node:path');
 const {createHash,randomBytes}=require('node:crypto');
 const {inspect}=require('./library');
 const id='sky-stickers-custom';
-const templates={all:require('./themes/all.json'),folders:require('./themes/folders.json')};
+const templates={all:require('../themes/all.json'),folders:require('../themes/folders.json')};
 const keyName='skyStickers.folderArt.v1';
 const validName=n=>typeof n==='string'&&n.length<=100&&n.trim()===n&&n.length>0&&!/[\\/:*?"<>|\x00-\x1f]/.test(n)&&n!=='.'&&n!=='..';
 const normal=n=>n.trim().toLowerCase();

@@ -1,0 +1,20 @@
+{
+  "penguin.gif": {
+    "name": "搖擺企鵝",
+    "w": 512,
+    "h": 512,
+    "count": 145,
+    "motion": true,
+    "bytes": 1363761,
+    "rev": "c9a795be9168b351b10b"
+  },
+  "whale.png": {
+    "name": "噴水鯨魚",
+    "w": 512,
+    "h": 512,
+    "count": 1,
+    "motion": false,
+    "bytes": 27398,
+    "rev": "31489089a06590ea4a03"
+  }
+}

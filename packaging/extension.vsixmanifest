@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <PackageManifest xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" Version="2.0.0">
 <Metadata>
-<Identity Language="zh-TW" Id="sky-stickers" Version="1.7.1" Publisher="sky-tools" />
-<DisplayName>vscode-stickers · 晴空貼圖</DisplayName>
-<Description xml:space="preserve">貼圖固定在 Explorer 底部、空白編輯區中央和編輯區右下角。可分別換圖與調整大小，支援調色盤、資料夾圖示與主題分享。內附鯨魚 PNG 與企鵝 GIF。Windows x64。</Description>
+<Identity Language="zh-TW" Id="sky-stickers" Version="@@VERSION@@" Publisher="sky-tools" />
+<DisplayName>vscode-stickers</DisplayName>
+<Description xml:space="preserve">@@DESCRIPTION@@</Description>
 <Tags>stickers,theme,gif</Tags><Categories>Themes,Other</Categories>
 <GalleryFlags>Private</GalleryFlags>
 <Properties>

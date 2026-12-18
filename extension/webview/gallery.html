@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src @@CSP@@ data: blob:; connect-src @@CSP@@; style-src 'nonce-@@NONCE@@'; script-src 'nonce-@@NONCE@@'; base-uri 'none'; form-action 'none';">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>晴空貼圖</title>
+  <title>vscode-stickers</title>
   <style nonce="@@NONCE@@">@@STYLE@@</style>
 </head>
 <body>
@@ -32,13 +32,13 @@
 </svg>
 <main>
   <header>
-    <div class="brand"><svg><use href="#wave"/></svg><div><div class="wordmark">vscode-stickers</div><h1>晴空貼圖</h1></div></div>
+    <div class="brand"><svg><use href="#wave"/></svg><h1>vscode-stickers</h1></div>
     <div class="actions">
       <button id="folder" class="outline" title="開啟本機貼圖資料夾" aria-label="開啟貼圖資料夾"><svg><use href="#folderIcon"/></svg><span>貼圖資料夾</span></button>
       <button id="import" class="primary"><svg><use href="#addIcon"/></svg>匯入貼圖</button>
     </div>
   </header>
-  <nav id="pages" aria-label="晴空貼圖外觀">
+  <nav id="pages" aria-label="外觀設定">
     <button data-page="gallery" aria-pressed="true"><svg><use href="#gridIcon"/></svg>貼圖圖庫</button>
     <button data-page="palette" aria-pressed="false"><svg><use href="#paint"/></svg>調色盤</button>
     <button data-page="folders" aria-pressed="false"><svg><use href="#folderIcon"/></svg>資料夾圖示</button>
@@ -110,7 +110,7 @@
   </div>
   </div>
   <section id="palettePage" class="design" hidden aria-label="調色盤">
-    <div class="designHead"><div><h2>主題配色</h2><p>選色票或輸入 HEX，預覽滿意後再套用。</p></div>
+    <div class="designHead"><div><h2>主題配色</h2><p>選擇色票或輸入 HEX 色碼。</p></div>
       <div id="modes" class="seg" role="group" aria-label="選擇配色模式">
         <button data-mode="light"><svg><use href="#sun"/></svg>晴空</button>
         <button data-mode="dark"><svg><use href="#moon"/></svg>夜空</button>
@@ -191,7 +191,7 @@
     </div>
   </section>
 <section id="sharePage" class="design" hidden aria-label="主題分享">
-    <div class="designHead"><div><h2>主題分享</h2><p>把配色、資料夾圖示和貼圖存成一份 .skytheme 檔，兩種版本都能開啟。</p></div>
+    <div class="designHead"><div><h2>主題分享</h2><p>用 .skytheme 檔案匯入或匯出配色、圖示與貼圖。</p></div>
       <div class="seg" id="packMode" role="group" aria-label="主題檔操作">
         <button data-transfer="save"><svg><use href="#outPack"/></svg>匯出主題</button>
         <button data-transfer="read"><svg><use href="#inPack"/></svg>匯入主題</button>
@@ -214,7 +214,7 @@
       </div>
       <div class="surface shareOptions">
         <div id="exportForm">
-          <label for="packName">主題名稱</label><input id="packName" maxlength="56" type="text" spellcheck="false" autocomplete="off" value="我的晴空主題">
+          <label for="packName">主題名稱</label><input id="packName" maxlength="56" type="text" spellcheck="false" autocomplete="off" value="我的主題">
         </div>
         <div id="inputPicker" hidden>
           <button id="openPack" class="outline"><svg><use href="#folderIcon"/></svg><span>選擇 .skytheme 檔案</span></button>

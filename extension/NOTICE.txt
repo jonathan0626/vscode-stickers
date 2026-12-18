@@ -1,4 +1,4 @@
-vscode-stickers · 晴空貼圖 1.7.1
+vscode-stickers
 本套件只含下列兩張範例素材。這些檔案保持原始內容，僅重新命名。作者及授權連結請連同檔案一併保留。
 
 1. media/whale.png — Spouting Whale (U+1F433)

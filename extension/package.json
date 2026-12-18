@@ -1,9 +1,9 @@
 {
   "name": "sky-stickers",
   "publisher": "sky-tools",
-  "version": "1.7.1",
-  "displayName": "vscode-stickers · 晴空貼圖",
-  "description": "貼圖固定在 Explorer 底部、空白編輯區中央和編輯區右下角。可分別換圖與調整大小，支援調色盤、資料夾圖示與主題分享。內附鯨魚 PNG 與企鵝 GIF。Windows x64。",
+  "version": "1.8.0",
+  "displayName": "vscode-stickers",
+  "description": "在 VS Code 顯示貼圖，調整深淺配色與資料夾圖示。支援 GIF、APNG 與主題匯入匯出，適用於 Windows x64。",
   "icon": "media/whale.png",
   "engines": {
     "vscode": "^1.90.0"
@@ -158,7 +158,7 @@
       }
     ],
     "configuration": {
-      "title": "vscode-stickers · 晴空貼圖",
+      "title": "vscode-stickers",
       "properties": {
         "skyStickers.showCorner": {
           "type": "boolean",

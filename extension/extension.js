@@ -5,11 +5,11 @@ const fs=require('node:fs');
 const {spawn}=require('node:child_process');
 const {createInterface}=require('node:readline');
 const {randomBytes}=require('node:crypto');
-const {createLibrary,exts}=require('./library');
-const {createPalette}=require('./palette');
-const {createTransfer}=require('./transfer');
+const {createLibrary,exts}=require('./lib/library');
+const {createPalette}=require('./lib/palette');
+const {createTransfer}=require('./lib/transfer');
 const variant='sky';
-const {createFolders,id:customIcons}=require('./folder-art');
+const {createFolders,id:customIcons}=require('./lib/folder-art');
 const light='Sky Stickers · 晴空', dark='Sky Stickers · 夜空';
 const themeColors=new Map([[light,'F5FBFF'],[dark,'102235']]);
 const icons=['sky-stickers-folders','sky-stickers-all',customIcons];
@@ -19,13 +19,21 @@ const msg=(s,...actions)=>api.window.showInformationMessage('vscode-stickers · 
 const warn=s=>api.window.showWarningMessage('vscode-stickers · '+s);
 const cfg=()=>api.workspace.getConfiguration(ns);
 const work=()=>api.workspace.getConfiguration('workbench');
-const read=(k,d)=>cfg().inspect(k)?.globalValue??cfg().inspect(k)?.defaultValue??d;
+function read(key, fallback, config = cfg()) {
+  const entry = config.inspect(key);
+  return entry?.globalValue ?? entry?.defaultValue ?? fallback;
+}
 const set=(k,v)=>cfg().update(k,v,api.ConfigurationTarget.Global);
 const getTheme=()=>work().get('colorTheme');
 const onWindows=()=>process.platform==='win32' && ['x64','arm64'].includes(process.arch);
 async function activate(ctx){
   const lib=createLibrary(ctx.extensionPath,ctx.globalStorageUri.fsPath);
-  await lib.scan();
+  const stickerKeys=['cornerSticker','emptyEditorSticker','leftSticker'];
+  function selectedFiles(){
+    const config=cfg();
+    return stickerKeys.map(key=>read(key,'off',config));
+  }
+  await lib.scan(selectedFiles());
   const palette=createPalette(api,ctx),art=createFolders(ctx,lib);
   try{await art.restore();}catch{void warn('無法載入資料夾圖示，請開啟「資料夾圖示」檢查檔案。');}
   let activePage='gallery',shareMode='save',transferring=false;
@@ -35,19 +43,21 @@ async function activate(ctx){
   const command=(n,run)=>add(api.commands.registerCommand(ns+'.'+n,async()=>{
     try{return await run();}catch(e){void warn('無法完成操作。'+e.message);}
   }));
-  function choices(){
+  function choices(settings = work()){
+    const config = cfg();
+    const valueOf = (key, fallback) => read(key, fallback, config);
     const pick=(name,def)=>{
-      const id=read(name,def);
+      const id=valueOf(name,def);
       return id==='off'||lib.items.has(id)?id:lib.items.has(def)?def:'off';
     };
-    const theme=getTheme(),ic=work().get('iconTheme');
+    const theme=settings.get('colorTheme'),ic=settings.get('iconTheme');
     return {corner:pick('cornerSticker',sample),center:pick('emptyEditorSticker',whale),
-      left:pick('leftSticker',whale),leftShown:!!read('showLeft',true),leftSize:read('leftSize',128),
+      left:pick('leftSticker',whale),leftShown:!!valueOf('showLeft',true),leftSize:valueOf('leftSize',128),
       placement:'explorer',
-      leftOpacity:read('leftOpacity',100),leftDim:!!read('leftDimOnHover',true),
-      shown:!!read('showCorner',true),theme:theme===light?'light':theme===dark?'dark':'other',
+      leftOpacity:valueOf('leftOpacity',100),leftDim:!!valueOf('leftDimOnHover',true),
+      shown:!!valueOf('showCorner',true),theme:theme===light?'light':theme===dark?'dark':'other',
       icons:icons.includes(ic)?(ic===icons[0]?'folders':ic===customIcons?'custom':'all'):'other',
-      size:read('cornerSize',170),centerSize:read('emptyEditorSize',218),opacity:read('cornerOpacity',100),dim:read('dimOnHover',true),
+      size:valueOf('cornerSize',170),centerSize:valueOf('emptyEditorSize',218),opacity:valueOf('cornerOpacity',100),dim:valueOf('dimOnHover',true),
       available:onWindows(),conflict:theme?.startsWith('Hachiware · ')||false};
   }
   function launch(){
@@ -75,7 +85,7 @@ async function activate(ctx){
   }
   function update(){
     if(stopping||transferring)return;
-    const c=choices(),theme=getTheme(),anyTab=api.window.tabGroups.all.some(g=>g.tabs.length>0);
+    const settings=work(),c=choices(settings),theme=settings.get('colorTheme'),anyTab=api.window.tabGroups.all.some(g=>g.tabs.length>0);
     const corner=c.shown?lib.items.get(c.corner)?.key||'off':'off';
     const left=c.leftShown?lib.items.get(c.left)?.key||'off':'off';
     const center=anyTab||!themeColors.has(theme)?'off':lib.items.get(c.center)?.key||'off';
@@ -85,11 +95,11 @@ async function activate(ctx){
       launch();
       const zoom=Math.max(.5,Math.min(4,Math.pow(1.2,Number(api.workspace.getConfiguration('window').get('zoomLevel',0))||0)));
       const pid=Number(process.env.VSCODE_PID);
-      const colors=work().get('colorCustomizations')||{},key='editorGroup.emptyBackground';
+      const colors=settings.get('colorCustomizations')||{},key='editorGroup.emptyBackground';
       const bg=colors['['+theme+']']?.[key]||colors[key];
       const color=typeof bg==='string'&&/^#[0-9a-f]{6}$/i.test(bg)?bg.slice(1):themeColors.get(theme)||'102235';
-      const tips=work().get('tips.enabled',true)?(api.workspace.workspaceFolders?.length?3:4):0;
-      line=['show',corner,center,within(c.size,170,72,320),within(read('emptyEditorSize',218),218,100,256),
+      const tips=settings.get('tips.enabled',true)?(api.workspace.workspaceFolders?.length?3:4):0;
+      line=['show',corner,center,within(c.size,170,72,320),within(c.centerSize,218,100,256),
         Math.round(within(c.opacity,100,10,100)*2.55),zoom.toFixed(3),Number.isSafeInteger(pid)?pid:0,tips,color,anyTab&&c.dim?1:0,0,0,
         left,within(c.leftSize,128,72,320),Math.round(within(c.leftOpacity,100,10,100)*2.55),c.leftDim?1:0,
         anyTab?1:0,c.placement].join(' ');
@@ -105,11 +115,11 @@ async function activate(ctx){
       id,name,user,motion,w,h,count,src:view.asWebviewUri(api.Uri.file(f)).toString()+'?v='+rev
     }));
   }
-  function refresh(pick){
+  function refresh(pick,selectedOnly=false){
     tail=tail.catch(()=>{}).then(async()=>{
       const token=++seq;
       const before=lib.items,skipped=lib.bad.join('\n');
-      await lib.scan();
+      await lib.scan(selectedOnly&&!panel?selectedFiles():undefined);
       if(stopping||token!==seq)return;
       if(!pick&&before.size===lib.items.size&&skipped===lib.bad.join('\n')&&
           [...lib.items].every(([id,item])=>before.get(id)?.rev===item.rev))return;
@@ -122,27 +132,40 @@ async function activate(ctx){
     try{
       watcher=fs.watch(lib.dir,{persistent:false},()=>{
         clearTimeout(rescanTimer);
-        rescanTimer=setTimeout(()=>{void refresh().catch(()=>{});},450);
+        rescanTimer=setTimeout(()=>{void refresh(undefined,true).catch(()=>{});},450);
       });
       watcher.on('error',()=>{watcher?.close();watcher=undefined;});
     }catch{}
   }
   watch();
+  let webviewAssets;
+  function assets() {
+    if (!webviewAssets) {
+      const load = file => fs.readFileSync(path.join(ctx.extensionPath, 'webview', file), 'utf8');
+      const join = files => files.map(load).join('\n');
+      webviewAssets = {
+        template: load('gallery.html'),
+        styles: join(['gallery.css', 'studio.css', 'share.css']),
+        scripts: join(['preview.js', 'gallery-ui.js', 'studio.js', 'share-ui.js'])
+      };
+    }
+    return webviewAssets;
+  }
   function html(view){
     const nonce=randomBytes(18).toString('hex');
-    const readFile=n=>fs.readFileSync(path.join(ctx.extensionPath,n),'utf8');
+    const {template,styles,scripts}=assets();
     const start={entries:entries(view),initial,settings:choices(),bad:lib.bad.slice(0,4),page:activePage,shareMode,variant,canUndo:transfer.canUndo(),
       palette:palette.summary(),folders:art.viewState(view)};
-    const parts={CSP:view.cspSource,NONCE:nonce,STYLE:readFile('gallery.css')+'\n'+readFile('studio.css')+'\n'+readFile('share.css'),
-      OPTIONS:JSON.stringify(start).replace(/</g,'\\u003c'),JS:readFile('gallery-ui.js')+'\n'+readFile('studio.js')+'\n'+readFile('share-ui.js')};
-    return readFile('gallery.html').replace(/@@([A-Z]+)@@/g,(_,k)=>parts[k]);
+    const parts={CSP:view.cspSource,NONCE:nonce,STYLE:styles,
+      OPTIONS:JSON.stringify(start).replace(/</g,'\\u003c'),JS:scripts};
+    return template.replace(/@@([A-Z]+)@@/g,(_,k)=>parts[k]);
   }
   async function open(where='corner',page='gallery',sharing='save'){
     shareMode=sharing;
     initial=where;activePage=page;
     await refresh();
     if(panel){panel.reveal(api.ViewColumn.Active);sync('open',{target:where,page,shareMode,palette:palette.summary(),folders:art.viewState(panel.webview)});return;}
-    const p=panel=api.window.createWebviewPanel(ns+'.gallery','晴空貼圖',api.ViewColumn.Active,{
+    const p=panel=api.window.createWebviewPanel(ns+'.gallery','vscode-stickers',api.ViewColumn.Active,{
       enableScripts:true,enableCommandUris:false,retainContextWhenHidden:true,
       localResourceRoots:[api.Uri.joinPath(ctx.extensionUri,'media'),api.Uri.file(lib.dir),api.Uri.file(art.directory)]});
     p.iconPath=api.Uri.joinPath(ctx.extensionUri,'media','whale.png');
@@ -298,13 +321,17 @@ async function activate(ctx){
   add(api.window.onDidChangeWindowState(update));add(api.window.onDidChangeActiveColorTheme(update));
   add(api.workspace.onDidChangeWorkspaceFolders(update));
   add(api.workspace.onDidChangeConfiguration(e=>{
+    if(!transferring && stickerKeys.some(k=>e.affectsConfiguration(ns+'.'+k)) &&
+       selectedFiles().some(id=>typeof id==='string'&&id.startsWith('user/')&&!lib.items.has(id))){
+      void refresh(undefined,true).catch(()=>warn('無法讀取選用的圖片，請檢查貼圖資料夾。'));
+    }
     if([ns,'workbench.colorTheme','workbench.iconTheme','workbench.colorCustomizations','workbench.tips.enabled','window.zoomLevel'].some(x=>e.affectsConfiguration(x))){update();sync();}
   }));
   add({dispose(){stopping=true;transfer.dispose();clearTimeout(overlayTimer);clearTimeout(rescanTimer);watcher?.close();panel?.dispose();stop();}});
   update();
   if(!ctx.globalState.get('welcomed')){
     await ctx.globalState.update('welcomed',true);
-    void msg('已準備好兩張範例貼圖。選一張試試，或加入自己的圖片。','開啟貼圖圖庫').then(x=>{if(x&&!stopping)void open();});
+    void msg('開啟圖庫即可預覽範例或匯入圖片。','開啟貼圖圖庫').then(x=>{if(x&&!stopping)void open();});
   }
   return {getState:()=>state};
 }

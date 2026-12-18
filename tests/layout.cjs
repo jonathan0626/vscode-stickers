@@ -1,6 +1,6 @@
 const strict=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),Module=require('node:module');
 const root=path.resolve(__dirname,'..','extension');
-const output=path.resolve(root,'../dist');
+const output=path.resolve(root,'../.build');
 fs.mkdirSync(output,{recursive:true});
 const files=fs.mkdtempSync(path.join(output,'layout-'));
 const store=new Map(),cmds={},choices={},globalSettings={},handlers=[];
@@ -82,4 +82,7 @@ const ctx={extensionPath:root,extensionUri:root,globalStorageUri:{fsPath:files},
   await cmds.toggleLeft();strict.equal(last()[13],changed);
   strict.deepEqual(last().slice(14),['320','127','0','0','explorer']);
   console.log('PASS. Fixed anchors, legacy positions ignored, defaults, left alone, right alone, both hidden, menu, tuning and persistence.');
-})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ctx.subscriptions.forEach(d=>d?.dispose?.());});
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{
+  ctx.subscriptions.forEach(d=>d?.dispose?.());
+  if(path.dirname(files)===output)fs.rmSync(files,{recursive:true,maxRetries:3});
+});

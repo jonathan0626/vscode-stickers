@@ -1,5 +1,5 @@
 'use strict';
-const base={light:require('./themes/blue.json'),dark:require('./themes/night.json')};
+const base={light:require('../themes/blue.json'),dark:require('../themes/night.json')};
 const fields={
   editor:'editor.background',sidebar:'sideBar.background',title:'titleBar.activeBackground',
   activity:'activityBar.background',status:'statusBar.background',text:'editor.foreground',

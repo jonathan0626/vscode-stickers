@@ -58,40 +58,66 @@ function inspect(b,name){
 }
 function createLibrary(root,store){
   const dir=path.join(store,'stickers'), media=path.join(root,'media');
-  const examples={'penguin.gif':'搖擺企鵝','whale.png':'噴水鯨魚'};
+  const examples=require('./samples.json');
+  const collator=new Intl.Collator('zh-Hant',{numeric:true});
   let items=new Map(),bad=[];
   const cache=new Map();
   const init=()=>fs.mkdir(dir,{recursive:true});
   const filename=s=>typeof s==='string'&&s&&s===path.basename(s)&&!/[\\/:*?"<>|\x00-\x1f]/.test(s)&&exts.includes(path.extname(s).slice(1).toLowerCase());
-  async function read(f){
+  async function read(f, sample){
     const st=await fs.lstat(f);
     if(!st.isFile()||st.isSymbolicLink())throw Error('只接受一般檔案');
     if(st.size>MAX)throw Error('超過 8 MiB');
     const stamp=[st.mtimeMs,st.ctimeMs,st.size].join('-'),old=cache.get(f);
     if(old?.stamp===stamp)return old;
+    // Only packaged files use the build-verified index. Imports are always inspected.
+    if(!old && sample && sample.bytes===st.size){
+      const meta={stamp,...sample};
+      cache.set(f,meta);
+      return meta;
+    }
     const bytes=await fs.readFile(f);
     const meta={stamp,...inspect(bytes,path.basename(f)),rev:createHash('sha256').update(bytes).digest('hex').slice(0,20)};
     cache.set(f,meta);
     return meta;
   }
-  async function scan(){
+  async function scan(selected){
     await init();
     const entries=new Map(),skips=[];
-    async function one(file,user){
+    async function load(file,user){
       const f=path.join(user?dir:media,file);
       try{
-        const {rev,w,h,motion,count}=await read(f);
+        const {rev,w,h,motion,count}=await read(f,user?null:examples[file]);
         const id=(user?'user/':'sample/')+file;
         const key=(user?'1.':'0.')+Buffer.from(file).toString('base64url')+'.'+rev;
-        entries.set(id,{id,file,path:f,name:user?path.parse(file).name:examples[file],user,w,h,motion,count,key,rev});
-      }catch(e){skips.push(file+'（'+(e.code?'無法讀取':e.message)+'）');}
+        return {id,file,path:f,name:user?path.parse(file).name:examples[file].name,user,w,h,motion,count,key,rev};
+      }catch(e){return {error:file+'（'+(e.code?'無法讀取':e.message)+'）'};}
     }
-    const files=(await fs.readdir(dir,{withFileTypes:true})).filter(x=>x.isFile()&&filename(x.name)).map(x=>x.name).sort((a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true}));
-    for(const file of Object.keys(examples))await one(file,false);
-    for(const file of files)await one(file,true);
+    // The overlay needs at most three user files. A full scan is reserved for
+    // the gallery, manual refresh, and theme operations.
+    let files;
+    if(selected){
+      files=[...new Set(selected.filter(id=>typeof id==='string'&&id.startsWith('user/'))
+        .map(id=>id.slice(5)).filter(filename))];
+    }else{
+      const contents=await fs.readdir(dir,{withFileTypes:true});
+      files=contents.filter(d=>d.isFile()&&filename(d.name)).map(d=>d.name);
+    }
+    const samples=Object.keys(examples);
+    const names=samples.concat(files.sort(collator.compare));
+    // Keep ordering stable and bound concurrent reads to four 8 MiB files.
+    for(let i=0;i<names.length;i+=4){
+      const batch=await Promise.all(names.slice(i,i+4).map((file,j)=>load(file,i+j>=samples.length)));
+      for(const item of batch){
+        if(item.error)skips.push(item.error);
+        else entries.set(item.id,item);
+      }
+    }
     items=entries;bad=skips;
-    const used=new Set(Array.from(items.values(),i=>i.path));
-    for(const f of cache.keys())if(!used.has(f))cache.delete(f);
+    if(!selected){
+      const used=new Set(Array.from(items.values(),i=>i.path));
+      for(const f of cache.keys())if(!used.has(f))cache.delete(f);
+    }
     return items;
   }
   async function copy(sources){
