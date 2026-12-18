@@ -1,0 +1,15 @@
+dist/
+node_modules/
+.vscode/
+*.vsix
+*.exe
+*.pdb
+*.skytheme
+*.zip
+*.log
+*.tmp
+.env
+.env.*
+extension/themes/custom-cache/
+Thumbs.db
+.DS_Store

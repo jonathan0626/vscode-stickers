@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<PackageManifest xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" Version="2.0.0">
+<Metadata>
+<Identity Language="zh-TW" Id="sky-stickers" Version="1.7.0" Publisher="sky-tools" />
+<DisplayName>Sky Stickers · 晴空貼圖</DisplayName>
+<Description xml:space="preserve">貼圖固定在 Explorer 底部、空白編輯區中央和編輯區右下角。可分別換圖與調整大小，支援調色盤、資料夾圖示與主題分享。內附鯨魚 PNG 與企鵝 GIF。Windows x64。</Description>
+<Tags>stickers,theme,gif</Tags><Categories>Themes,Other</Categories>
+<GalleryFlags>Private</GalleryFlags>
+<Properties>
+<Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.90.0" />
+<Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui" />
+<Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="true" />
+</Properties>
+<Icon>extension/media/whale.png</Icon>
+</Metadata>
+<Installation><InstallationTarget Id="Microsoft.VisualStudio.Code" /></Installation>
+<Dependencies />
+<Assets>
+<Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
+<Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
+<Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/media/whale.png" Addressable="true" />
+</Assets></PackageManifest>

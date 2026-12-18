@@ -1,0 +1,21 @@
+Sky Stickers · 晴空貼圖 1.7.0
+本套件只含下列兩張範例素材。這些檔案保持原始內容，僅重新命名。作者及授權連結請連同檔案一併保留。
+
+1. media/whale.png — Spouting Whale (U+1F433)
+Google LLC / Google Fonts, Noto Emoji 2D artwork
+Source: https://raw.githubusercontent.com/googlefonts/noto-emoji/main/2D/png/512/emoji_u1f433.png
+Project and image license: https://github.com/googlefonts/noto-emoji#license
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+See the included Apache-2.0.txt. Original PNG, no changes.
+SHA-256: 31489089A06590EA4A0310C1C058A9AFD0D54CC0D7D118C6F34B5FBE6A0C76E5
+
+2. media/penguin.gif — Penguin (U+1F427)
+Google / Google Fonts, Animated Noto Emoji
+Project: https://googlefonts.github.io/noto-emoji-animation/
+Source: https://fonts.gstatic.com/s/e/notoemoji/latest/1f427/512.gif
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Original GIF, no changes.
+SHA-256: C9A795BE9168B351B10BA7B311D80DA6EEAB6641798A277D16C02B200AF3D39A
+
+The above licenses apply to the corresponding sample artwork. Sky Stickers is an independent project. Neither Google nor Microsoft sponsors or endorses it.

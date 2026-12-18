@@ -1,0 +1,9 @@
+{
+  "iconDefinitions": { "whale": { "iconPath": "../media/whale.png" } },
+  "folder": "whale",
+  "folderExpanded": "whale",
+  "rootFolder": "whale",
+  "rootFolderExpanded": "whale",
+  "file": "whale",
+  "hidesExplorerArrows": false
+}

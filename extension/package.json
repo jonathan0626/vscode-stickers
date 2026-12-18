@@ -1,0 +1,248 @@
+{
+  "name": "sky-stickers",
+  "publisher": "sky-tools",
+  "version": "1.7.0",
+  "displayName": "Sky Stickers · 晴空貼圖",
+  "description": "貼圖固定在 Explorer 底部、空白編輯區中央和編輯區右下角。可分別換圖與調整大小，支援調色盤、資料夾圖示與主題分享。內附鯨魚 PNG 與企鵝 GIF。Windows x64。",
+  "icon": "media/whale.png",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "Sky Stickers · 晴空",
+        "uiTheme": "vs",
+        "path": "./themes/blue.json"
+      },
+      {
+        "label": "Sky Stickers · 夜空",
+        "uiTheme": "vs-dark",
+        "path": "./themes/night.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "sky-stickers-folders",
+        "label": "Sky Stickers · 鯨魚資料夾",
+        "path": "./themes/folders.json"
+      },
+      {
+        "id": "sky-stickers-all",
+        "label": "Sky Stickers · 滿滿鯨魚",
+        "path": "./themes/all.json"
+      },
+      {
+        "id": "sky-stickers-custom",
+        "label": "Sky Stickers · 自訂資料夾圖示",
+        "path": "./themes/custom-icon-theme.json",
+        "_watch": true
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+8",
+        "command": "skyStickers.switchTheme",
+        "when": "config.workbench.colorTheme == 'Sky Stickers · 晴空' || config.workbench.colorTheme == 'Sky Stickers · 夜空'"
+      },
+      {
+        "key": "ctrl+alt+9",
+        "command": "skyStickers.toggle",
+        "when": "config.workbench.colorTheme == 'Sky Stickers · 晴空' || config.workbench.colorTheme == 'Sky Stickers · 夜空'"
+      },
+      {
+        "key": "ctrl+alt+7",
+        "command": "skyStickers.gallery",
+        "when": "config.workbench.colorTheme == 'Sky Stickers · 晴空' || config.workbench.colorTheme == 'Sky Stickers · 夜空'"
+      }
+    ],
+    "commands": [
+      {
+        "command": "skyStickers.gallery",
+        "title": "開啟貼圖圖庫",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.center",
+        "title": "選擇空白畫面中央貼圖",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.import",
+        "title": "匯入貼圖",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.folder",
+        "title": "開啟貼圖資料夾",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.refresh",
+        "title": "重新整理貼圖",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.settings",
+        "title": "開啟貼圖設定",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.switchTheme",
+        "title": "切換晴空與夜空",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.toggle",
+        "title": "顯示或隱藏右下角貼圖",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.restore",
+        "title": "還原配色與圖示並隱藏浮圖",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.palette",
+        "title": "開啟調色盤",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.folders",
+        "title": "自訂資料夾圖示",
+        "category": "Sky Stickers"
+      },
+      {
+        "command": "skyStickers.exportTheme",
+        "category": "Sky Stickers",
+        "title": "匯出整套主題"
+      },
+      {
+        "command": "skyStickers.importTheme",
+        "category": "Sky Stickers",
+        "title": "匯入整套主題"
+      },
+      {
+        "command": "skyStickers.chooseLeft",
+        "category": "Sky Stickers",
+        "title": "預覽並更換檔案總管貼圖"
+      },
+      {
+        "command": "skyStickers.toggleLeft",
+        "category": "Sky Stickers",
+        "title": "顯示或隱藏檔案總管貼圖"
+      },
+      {
+        "command": "skyStickers.moveToExplorer",
+        "category": "Sky Stickers",
+        "title": "開啟 Explorer 並顯示底部貼圖"
+      }
+    ],
+    "configuration": {
+      "title": "Sky Stickers · 晴空貼圖",
+      "properties": {
+        "skyStickers.showCorner": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "顯示右下角貼圖。[開啟貼圖圖庫](command:skyStickers.gallery) ｜ [匯入貼圖](command:skyStickers.import) ｜ [開啟貼圖資料夾](command:skyStickers.folder) ｜ [調色盤](command:skyStickers.palette) ｜ [自訂資料夾圖示](command:skyStickers.folders)　[匯出整套主題](command:skyStickers.exportTheme) · [匯入整套主題](command:skyStickers.importTheme)",
+          "scope": "application"
+        },
+        "skyStickers.cornerSticker": {
+          "type": "string",
+          "default": "sample/penguin.gif",
+          "markdownDescription": "[從圖庫預覽及更換右下角貼圖](command:skyStickers.gallery)。匯入後會自動填入對應檔名。",
+          "scope": "application"
+        },
+        "skyStickers.cornerSize": {
+          "type": "integer",
+          "default": 170,
+          "markdownDescription": "右下角貼圖的最長邊（像素）。空間不足時會自動縮小。",
+          "scope": "application",
+          "minimum": 72,
+          "maximum": 320
+        },
+        "skyStickers.cornerOpacity": {
+          "type": "integer",
+          "default": 100,
+          "markdownDescription": "右下角貼圖的不透明度（%）。",
+          "scope": "application",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "skyStickers.dimOnHover": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "編輯時滑鼠移入貼圖範圍會暫時變淡。",
+          "scope": "application"
+        },
+        "skyStickers.emptyEditorSticker": {
+          "type": "string",
+          "default": "sample/whale.png",
+          "markdownDescription": "[更換空白畫面中央貼圖](command:skyStickers.center)。搭配晴空或夜空配色才會顯示。設為 `off` 會恢復 VS Code 標誌。",
+          "scope": "application"
+        },
+        "skyStickers.emptyEditorSize": {
+          "type": "integer",
+          "default": 218,
+          "markdownDescription": "空白畫面中央的貼圖大小（像素）。",
+          "scope": "application",
+          "minimum": 100,
+          "maximum": 256
+        },
+        "skyStickers.showLeft": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "顯示檔案總管貼圖。[設定檔案總管貼圖](command:skyStickers.chooseLeft)",
+          "scope": "application"
+        },
+        "skyStickers.leftSticker": {
+          "type": "string",
+          "default": "sample/whale.png",
+          "markdownDescription": "[預覽或更換檔案總管貼圖](command:skyStickers.chooseLeft)",
+          "scope": "application"
+        },
+        "skyStickers.leftSize": {
+          "type": "integer",
+          "default": 128,
+          "markdownDescription": "檔案總管貼圖的最大邊長，單位為 px。",
+          "scope": "application",
+          "minimum": 72,
+          "maximum": 320
+        },
+        "skyStickers.leftOpacity": {
+          "type": "integer",
+          "default": 100,
+          "markdownDescription": "檔案總管貼圖的不透明度百分比。",
+          "scope": "application",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "skyStickers.leftDimOnHover": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "滑鼠移入檔案總管貼圖時變淡，方便選取檔案。",
+          "scope": "application"
+        }
+      }
+    }
+  }
+}
