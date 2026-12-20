@@ -1,167 +1,355 @@
 'use strict';
-// Binary layout: signature, u32LE JSON length, UTF-8 metadata, contiguous images,
-// SHA-256 over all preceding bytes. The format has no paths, scripts or URLs.
-const fs=require('node:fs/promises'),path=require('node:path');
-const {createHash,randomBytes}=require('node:crypto');
-const {inspect}=require('./library');
-const {safe,allTokens}=require('./folder-art');
-const {clean}=require('./palette');
-const SIG=Buffer.from('SKYTHEME'),MAX=128*1024*1024,MAX_META=1024*1024,MAX_IMG=8*1024*1024;
-const digest=b=>createHash('sha256').update(b).digest('hex');
-const ext=b=>b[0]===255?'jpg':b[0]===71?'gif':'png';
-const token=b=>digest(b)+'.'+ext(b);
-const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
-const titleOK=x=>typeof x==='string'&&x.length>0&&x.length<=56&&x.trim()===x&&!/[\x00-\x1f\x7f\\/:*?"<>|\u202A-\u202E\u2066-\u2069]/.test(x);
-const ok=(v,msg='無法辨識這份主題檔，請重新匯出。')=>{if(!v)throw Error(msg);};
-const bool=x=>typeof x==='boolean',size=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
-const label=name=>(typeof name==='string'?name:'').normalize('NFC').replace(/[\x00-\x1f\x7f\\/:*?"<>|\u202A-\u202E\u2066-\u2069]/g,'_').trim().slice(0,90).replace(/^[. ]+|[. ]+$/g,'')||'貼圖';
-function leaf(name){
-  const n=label(name);
-  return /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*|$)/i.test(n)?'_'+n:n;
+
+// v1: SKYTHEME | u32LE metadata size | UTF-8 JSON | concatenated images | SHA-256.
+// Only content IDs link the sections to images. No library path is serialized.
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { createHash, randomBytes } = require('node:crypto');
+const { inspect } = require('./library');
+const { safe, allTokens } = require('./folder-art');
+const { clean } = require('./palette');
+
+const SIGNATURE = Buffer.from('SKYTHEME');
+const HEADER = SIGNATURE.length + 4;
+const FOOTER = 32;
+const MAX = 128 * 1024 * 1024;
+const MAX_META = 1024 * 1024;
+const MAX_IMG = 8 * 1024 * 1024;
+const MAX_IMAGES = 768;
+const MAX_STICKERS = 512;
+const SECTIONS = ['palette', 'folders', 'stickers'];
+const INVALID = /[\x00-\x1f\x7f\\/:*?"<>|\u202A-\u202E\u2066-\u2069]/;
+const TOO_LARGE = '主題超過 128 MiB 或 768 張圖片，請縮小貼圖範圍。';
+const BAD_IMAGE = '圖片遺失或超過 8 MiB，請重新選擇。';
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const ext = (bytes) => (bytes[0] === 255 ? 'jpg' : bytes[0] === 71 ? 'gif' : 'png');
+const token = (bytes) => digest(bytes) + '.' + ext(bytes);
+const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+const bool = (x) => typeof x === 'boolean';
+const size = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+const titleOK = (x) =>
+  typeof x === 'string' && size(x.length, 1, 56) && x.trim() === x && !INVALID.test(x);
+
+function ok(value, message = '無法辨識這份主題檔，請重新匯出。') {
+  if (!value) throw Error(message);
 }
-const checked=b=>{ok(Buffer.isBuffer(b)&&b.length>0&&b.length<=MAX_IMG,'單張圖片不可超過 8 MiB。');return inspect(b,'image.'+ext(b));};
-async function regular(file,max){
-  const st=await fs.lstat(file);
-  ok(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=max,max===MAX?'請選擇 128 MiB 內的本機 .skytheme 檔。':'圖片遺失或超過 8 MiB，請重新選擇。');
-  const data=await fs.readFile(file);ok(data.length===st.size,'讀取時檔案有變動，請再試一次。');return data;
+
+function leaf(name) {
+  const normalized = typeof name === 'string' ? name.normalize('NFC') : '';
+  const result =
+    normalized
+      .replace(new RegExp(INVALID, 'g'), '_')
+      .trim()
+      .slice(0, 90)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .replace(/^[. ]+|[. ]+$/g, '') || '貼圖';
+  return /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\..*|$)/i.test(result) ? '_' + result : result;
 }
-function parts(p){
-  ok(obj(p));const sections=['palette','folders','stickers'].filter(k=>p[k]===true);
-  ok(sections.length,'請至少勾選一個項目。');return sections;
+
+function checked(bytes) {
+  ok(Buffer.isBuffer(bytes) && size(bytes.length, 1, MAX_IMG), '單張圖片不可超過 8 MiB。');
+  return inspect(bytes, 'image.' + ext(bytes));
 }
-function validate(m,data){
-  ok(obj(m)&&m.version===1,'此主題格式不支援，請確認版本。');
-  ok(titleOK(m.title)&&['sky','fan'].includes(m.source));
-  const needed=new Set(),v={title:m.title,source:m.source,version:1};
-  if(m.palette!==undefined){
-    const p=m.palette;ok(obj(p)&&['light','dark','other'].includes(p.mode));
-    v.palette={mode:p.mode,light:clean(p.light),dark:clean(p.dark)};
-  }
-  if(m.folders!==undefined){
-    const f=m.folders;
-    ok(obj(f)&&['other','folders','all','custom'].includes(f.active)&&typeof f.base==='string');
-    const value=safe(f);
-    ok(f.active!=='custom'||value.rows.length||value.back);
-    for(const t of allTokens(value)){
-      const b=data.get(t);
-      ok(b&&/\.(png|jpg)$/.test(t)&&!checked(b).motion,'缺少靜態資料夾圖示，請重新匯出。');
-      needed.add(t);
+
+// Read exactly the size we approved, even if another process grows or replaces the file.
+async function regular(file, max = MAX_IMG) {
+  const st = await fs.lstat(file);
+  const message = max === MAX ? '請選擇 128 MiB 內的本機 .skytheme 檔。' : BAD_IMAGE;
+  ok(st.isFile() && !st.isSymbolicLink() && size(st.size, 1, max), message);
+  const handle = await fs.open(file, 'r');
+  const changed = '讀取時檔案有變動，請再試一次。';
+  try {
+    const data = Buffer.allocUnsafe(st.size);
+    let offset = 0;
+    while (offset < data.length) {
+      const { bytesRead } = await handle.read(data, offset, data.length - offset, offset);
+      ok(bytesRead > 0, changed);
+      offset += bytesRead;
     }
-    v.folders={...value,active:f.active};
+    const final = await handle.stat();
+    ok(
+      ['dev', 'ino', 'size', 'mtimeMs', 'ctimeMs'].every((k) => st[k] === final[k]),
+      changed
+    );
+    return data;
+  } finally {
+    await handle.close();
   }
-  if(m.stickers!==undefined){
-    const s=m.stickers;
-    ok(obj(s)&&size(s.size,72,320)&&size(s.centerSize,100,256)&&size(s.opacity,10,100)&&bool(s.shown)&&bool(s.dim));
-    ok(Array.isArray(s.list)&&s.list.length<=512,'每份主題最多 512 張貼圖。');
-    const used=new Set(),list=s.list.map(a=>{
-      ok(obj(a)&&typeof a.name==='string'&&a.name.length<=100&&data.has(a.key)&&!used.has(a.key),'主題內的貼圖清單有誤。');
-      used.add(a.key);needed.add(a.key);
-      return {name:leaf(a.name),key:a.key};
+}
+
+function parts(selection) {
+  ok(
+    obj(selection) && Object.keys(selection).every((k) => SECTIONS.includes(k) && bool(selection[k])),
+    '匯入或匯出選項有誤，請重新勾選。'
+  );
+  const selected = SECTIONS.filter((k) => Object.hasOwn(selection, k) && selection[k]);
+  ok(selected.length, '請至少勾選一個項目。');
+  return selected;
+}
+
+function validateStickers(s, images, needed) {
+  ok(
+    obj(s) &&
+      size(s.size, 72, 320) &&
+      size(s.centerSize, 100, 256) &&
+      size(s.opacity, 10, 100) &&
+      bool(s.shown) &&
+      bool(s.dim)
+  );
+  ok(Array.isArray(s.list) && s.list.length <= MAX_STICKERS, '每份主題最多 512 張貼圖。');
+  const used = new Set();
+  const list = s.list.map((item) => {
+    ok(
+      obj(item) &&
+        typeof item.name === 'string' &&
+        item.name.length <= 100 &&
+        images.has(item.key) &&
+        !used.has(item.key),
+      '主題內的貼圖清單有誤。'
+    );
+    used.add(item.key);
+    needed.add(item.key);
+    return { name: leaf(item.name), key: item.key };
+  });
+  ok(
+    (s.corner === null || used.has(s.corner)) &&
+      (s.center === null || used.has(s.center)) &&
+      (!s.shown || s.corner !== null),
+    '主題缺少已選取的貼圖。'
+  );
+  const result = {
+    corner: s.corner,
+    center: s.center,
+    shown: s.shown,
+    dim: s.dim,
+    size: s.size,
+    centerSize: s.centerSize,
+    opacity: s.opacity,
+    list,
+  };
+  // Early v1 files omit Explorer settings. Their absence means leave the local slot alone.
+  if (s.left !== undefined) {
+    ok(
+      used.has(s.left) &&
+        bool(s.leftShown) &&
+        bool(s.leftDim) &&
+        size(s.leftSize, 72, 320) &&
+        size(s.leftOpacity, 10, 100),
+      '缺少檔案區貼圖或設定格式錯誤。'
+    );
+    ok([undefined, 'editor', 'explorer'].includes(s.placement), '左側貼圖位置有誤。');
+    Object.assign(result, {
+      placement: 'explorer',
+      left: s.left,
+      leftShown: s.leftShown,
+      leftSize: s.leftSize,
+      leftOpacity: s.leftOpacity,
+      leftDim: s.leftDim,
     });
-    ok((s.corner===null||used.has(s.corner))&&(s.center===null||used.has(s.center))&&(!s.shown||s.corner!==null),'主題缺少已選取的貼圖。');
-    v.stickers={corner:s.corner,center:s.center,shown:s.shown,dim:s.dim,size:s.size,centerSize:s.centerSize,opacity:s.opacity,list};
-    if(s.left!==undefined){
-      ok(used.has(s.left)&&bool(s.leftShown)&&bool(s.leftDim)&&size(s.leftSize,72,320)&&size(s.leftOpacity,10,100),'缺少檔案區貼圖或設定格式錯誤。');
-      ok(s.placement===undefined||s.placement==='editor'||s.placement==='explorer','左側貼圖位置有誤。');
-      Object.assign(v.stickers,{placement:'explorer',left:s.left,leftShown:s.leftShown,leftSize:s.leftSize,leftOpacity:s.leftOpacity,leftDim:s.leftDim});
-    }
   }
-  ok(v.palette||v.folders||v.stickers);ok(needed.size===data.size,'主題含未使用的檔案。');
-  return v;
+  return result;
 }
-function encode(meta,data){
-  const m=validate(meta,data);
-  m.images=Array.from(data,([key,b])=>({key,length:b.length}));
-  const json=Buffer.from(JSON.stringify(m));ok(json.length<=MAX_META);
-  const len=Buffer.alloc(4);len.writeUInt32LE(json.length);
-  const buffers=[SIG,len,json,...data.values()];
-  const sha=createHash('sha256');for(const b of buffers)sha.update(b);
+
+function validate(m, images) {
+  ok(obj(m) && m.version === 1, '此主題格式不支援，請確認版本。');
+  ok(titleOK(m.title) && ['sky', 'fan'].includes(m.source));
+  const needed = new Set();
+  const result = { title: m.title, source: m.source, version: 1 };
+  if (m.palette !== undefined) {
+    const p = m.palette;
+    ok(obj(p) && ['light', 'dark', 'other'].includes(p.mode));
+    result.palette = { mode: p.mode, light: clean(p.light), dark: clean(p.dark) };
+  }
+  if (m.folders !== undefined) {
+    const f = m.folders;
+    ok(obj(f) && ['other', 'folders', 'all', 'custom'].includes(f.active));
+    ok(f.paused === undefined || bool(f.paused));
+    const value = safe(f);
+    ok(f.active !== 'custom' || value.rows.length || value.back);
+    for (const key of allTokens(value)) {
+      ok(
+        images.has(key) && /\.(png|jpg)$/.test(key) && !images.get(key).motion,
+        '缺少靜態資料夾圖示，請重新匯出。'
+      );
+      needed.add(key);
+    }
+    result.folders = { ...value, active: f.active };
+  }
+  if (m.stickers !== undefined) result.stickers = validateStickers(m.stickers, images, needed);
+  ok(result.palette || result.folders || result.stickers);
+  ok(needed.size === images.size, '主題含未使用的檔案。');
+  return result;
+}
+
+// Encoding and decoding enforce the same image IDs and limits. Inspect shared icons only once.
+function verifyImages(data) {
+  ok(data instanceof Map && data.size <= MAX_IMAGES, TOO_LARGE);
+  const images = new Map();
+  let total = HEADER + FOOTER;
+  for (const [key, bytes] of data) {
+    images.set(key, checked(bytes));
+    total += bytes.length;
+    ok(total <= MAX, TOO_LARGE);
+    ok(key === token(bytes), '主題內的圖片不完整。');
+  }
+  return images;
+}
+
+function encode(meta, data) {
+  const m = validate(meta, verifyImages(data));
+  m.images = Array.from(data, ([key, b]) => ({ key, length: b.length }));
+  const json = Buffer.from(JSON.stringify(m));
+  ok(json.length <= MAX_META);
+  const len = Buffer.alloc(4);
+  len.writeUInt32LE(json.length);
+  const buffers = [Buffer.from(SIGNATURE), len, json, ...data.values()];
+  ok(buffers.reduce((n, b) => n + b.length, FOOTER) <= MAX, TOO_LARGE);
+  const sha = createHash('sha256');
+  for (const b of buffers) sha.update(b);
   buffers.push(sha.digest());
-  ok(buffers.reduce((n,b)=>n+b.length,0)<=MAX,'主題超過 128 MiB，請縮小貼圖範圍。');
   return buffers;
 }
-function decode(buf){
-  ok(buf.length>=46&&buf.length<=MAX&&buf.subarray(0,8).equals(SIG),'請選擇 .skytheme 主題檔。安裝用的 ZIP 或 VSIX 請先另行安裝。');
-  const length=buf.readUInt32LE(8),end=buf.length-32;
-  ok(length<=MAX_META&&length+12<=end&&digest(buf.subarray(0,end))===buf.subarray(end).toString('hex'),'主題檔損毀或不完整，請重新取得。');
-  let m;try{m=JSON.parse(buf.toString('utf8',12,12+length));}catch{throw Error('無法讀取主題資料。');}
-  ok(obj(m)&&Array.isArray(m.images)&&m.images.length<=768);
-  const data=new Map();let pos=12+length;
-  for(const row of m.images){
-    ok(obj(row)&&size(row.length,1,MAX_IMG)&&pos+row.length<=end);
-    const b=buf.subarray(pos,pos+row.length);pos+=row.length;
-    ok(row.key===token(b)&&!data.has(row.key),'主題內的圖片不完整。');
-    checked(b);data.set(row.key,b);
+
+function decode(buf) {
+  ok(
+    Buffer.isBuffer(buf) &&
+      size(buf.length, HEADER + FOOTER + 2, MAX) &&
+      buf.subarray(0, SIGNATURE.length).equals(SIGNATURE),
+    '請選擇 .skytheme 主題檔。安裝用的 ZIP 或 VSIX 請先另行安裝。'
+  );
+  const length = buf.readUInt32LE(SIGNATURE.length),
+    end = buf.length - FOOTER;
+  ok(
+    length <= MAX_META &&
+      length + HEADER <= end &&
+      digest(buf.subarray(0, end)) === buf.subarray(end).toString('hex'),
+    '主題檔損毀或不完整，請重新取得。'
+  );
+  let m;
+  try {
+    const json = new TextDecoder('utf-8', { fatal: true }).decode(buf.subarray(HEADER, HEADER + length));
+    m = JSON.parse(json);
+  } catch {
+    throw Error('無法讀取主題資料。');
   }
-  ok(pos===end);
-  return {meta:validate(m,data),data,bytes:buf.length};
+  ok(obj(m) && Array.isArray(m.images) && m.images.length <= MAX_IMAGES);
+  const data = new Map();
+  let pos = HEADER + length;
+  for (const row of m.images) {
+    ok(obj(row) && size(row.length, 1, MAX_IMG) && pos + row.length <= end && !data.has(row.key));
+    data.set(row.key, buf.subarray(pos, pos + row.length));
+    pos += row.length;
+  }
+  ok(pos === end);
+  const images = verifyImages(data);
+  return { meta: validate(m, images), data, bytes: buf.length, images };
 }
-async function collect({lib,art,choices,palette,source},options){
-  const selected=parts(options.parts),title=options.title?.trim();
-  ok(titleOK(title),'請填入 1 到 56 字的主題名稱，避開檔名特殊符號。');
-  const m={version:1,title,source},data=new Map(),c=choices();
-  let total=0;
-  function add(bytes,key){
-    const t=token(bytes);ok(!key||key===t,'圖示內容有變動，請重新設定該規則。');
-    if(!data.has(t)){
-      checked(bytes);total+=bytes.length;
-      ok(total<MAX&&data.size<768,'這份主題太大，請縮小貼圖範圍。');
-      data.set(t,bytes);
-    }
-    return t;
+
+async function collectFolders(art, active, add) {
+  const state = art.state();
+  const builtin = ['all', 'folders'].includes(active);
+  const current = { base: builtin ? active : state.base, rows: state.rows, active };
+  if (state.paused && active === 'custom') current.paused = true;
+  const stock = builtin || (!state.back && active === 'custom') ? await art.stock(current.base) : null;
+  const back = stock?.back || state.back;
+  if (back) current.back = back;
+  for (const key of allTokens(current)) {
+    const bytes = stock?.data.get(key) || (await regular(path.join(art.directory, key)));
+    ok(add(bytes) === key, '圖示內容有變動，請重新設定該規則。');
   }
-  if(selected.includes('palette')){
-    const {light,dark}=palette.summary();m.palette={light,dark,mode:c.theme};
-  }
-  if(selected.includes('folders')){
-    const f=art.state(),active=c.icons;
-    const base=['all','folders'].includes(active)?active:f.base;
-    let back=f.back;
-    if(active==='all'||active==='folders'||(!back&&active==='custom')){
-      const stock=await art.stock(base);
-      back=stock.back;
-      for(const [key,b] of stock.data)add(b,key);
-    }
-    const current={base,rows:f.rows,...(back?{back}:{}),active};
-    if(f.paused&&active==='custom')current.paused=true;
-    for(const key of allTokens(current))if(!data.has(key))add(await regular(path.join(art.directory,key),MAX_IMG),key);
-    m.folders=current;
-  }
-  if(selected.includes('stickers')){
-    ok(['active','mine','all'].includes(options.scope));
-    const list=[],keys=new Map(),seen=new Set();
-    const items=new Set([c.corner,c.center]);
-    if(c.left&&c.left!=='off')items.add(c.left);
-    for(const item of lib.items.values()){
-      if(options.scope==='all'||(options.scope==='mine'&&item.user))items.add(item.id);
-    }
-    for(const id of items){
-      if(id==='off')continue;
-      const item=lib.items.get(id);ok(item,'有貼圖已移走，請重新選擇。');
-      const b=await regular(item.path,MAX_IMG);
-      ok(digest(b).startsWith(item.rev),'圖片已變更，請重新整理圖庫。');
-      const key=add(b);keys.set(id,key);
-      if(!seen.has(key)){list.push({key,name:leaf(item.name)});seen.add(key);}
-      ok(list.length<=512,'每份主題最多 512 張貼圖，請縮小範圍。');
-    }
-    m.stickers={corner:keys.get(c.corner)||null,center:keys.get(c.center)||null,shown:c.shown&&c.corner!=='off',
-      dim:c.dim,size:c.size,centerSize:c.centerSize,opacity:c.opacity,list};
-    if(keys.has(c.left))Object.assign(m.stickers,{placement:'explorer',left:keys.get(c.left),leftShown:c.leftShown,leftSize:c.leftSize,leftOpacity:c.leftOpacity,leftDim:c.leftDim});
-  }
-  const buffers=encode(m,data);
-  return {buffers,meta:m,bytes:buffers.reduce((n,b)=>n+b.length,0)};
+  return current;
 }
-async function write(file,buffers){
-  ok(path.extname(file).toLowerCase()==='.skytheme','請使用 .skytheme 副檔名。');
-  const tmp=path.join(path.dirname(file),'.sky-'+randomBytes(10).toString('hex')+'.tmp');
-  const handle=await fs.open(tmp,'wx',0o600);
-  try{
-    try{for(const b of buffers)await handle.writeFile(b);await handle.sync();}finally{await handle.close();}
-    await fs.rename(tmp,file);
-  }catch(e){await fs.unlink(tmp).catch(()=>{});throw e;}
+
+async function collectStickers(lib, c, scope, add) {
+  ok(['active', 'mine', 'all'].includes(scope));
+  const active = new Set([c.corner, c.center]);
+  if (c.left && c.left !== 'off') active.add(c.left);
+  for (const item of lib.items.values()) {
+    if (scope === 'all' || (scope === 'mine' && item.user)) active.add(item.id);
+  }
+  const keys = new Map(),
+    names = new Map();
+  for (const id of active) {
+    if (id === 'off') continue;
+    const item = lib.items.get(id);
+    ok(item, '有貼圖已移走，請重新選擇。');
+    const key = add(await regular(item.path));
+    ok(key.startsWith(item.rev), '圖片已變更，請重新整理圖庫。');
+    keys.set(id, key);
+    if (!names.has(key)) names.set(key, leaf(item.name));
+    ok(names.size <= MAX_STICKERS, '每份主題最多 512 張貼圖，請縮小範圍。');
+  }
+  const result = {
+    corner: keys.get(c.corner) || null,
+    center: keys.get(c.center) || null,
+    shown: c.shown && c.corner !== 'off',
+    dim: c.dim,
+    size: c.size,
+    centerSize: c.centerSize,
+    opacity: c.opacity,
+    list: Array.from(names, ([key, name]) => ({ key, name })),
+  };
+  if (keys.has(c.left))
+    Object.assign(result, {
+      placement: 'explorer',
+      left: keys.get(c.left),
+      leftShown: c.leftShown,
+      leftSize: c.leftSize,
+      leftOpacity: c.leftOpacity,
+      leftDim: c.leftDim,
+    });
+  return result;
 }
-async function load(file){
-  ok(path.extname(file).toLowerCase()==='.skytheme','請選擇 .skytheme 主題檔。');
-  return decode(await regular(file,MAX));
+
+async function collect({ lib, art, choices, palette, source }, options) {
+  const selected = parts(options.parts);
+  const title = typeof options.title === 'string' ? options.title.trim() : '';
+  ok(titleOK(title), '請填入 1 到 56 字的主題名稱，避開檔名特殊符號。');
+  const meta = { version: 1, title, source },
+    data = new Map(),
+    c = choices();
+  let total = 0;
+  function add(bytes) {
+    const key = token(bytes);
+    if (!data.has(key)) {
+      total += bytes.length;
+      ok(total < MAX && data.size < MAX_IMAGES, TOO_LARGE);
+      data.set(key, bytes);
+    }
+    return key;
+  }
+  if (selected.includes('palette')) {
+    const { light, dark } = palette.summary();
+    meta.palette = { light, dark, mode: c.theme };
+  }
+  if (selected.includes('folders')) meta.folders = await collectFolders(art, c.icons, add);
+  if (selected.includes('stickers')) meta.stickers = await collectStickers(lib, c, options.scope, add);
+  const buffers = encode(meta, data);
+  return { buffers, meta, bytes: buffers.reduce((n, b) => n + b.length, 0) };
 }
-module.exports={load,write,collect,parts,token,leaf,ok,checked,encode,decode};
+
+async function write(file, buffers) {
+  ok(path.extname(file).toLowerCase() === '.skytheme', '請使用 .skytheme 副檔名。');
+  const tmp = path.join(path.dirname(file), '.sky-' + randomBytes(10).toString('hex') + '.tmp');
+  const handle = await fs.open(tmp, 'wx', 0o600);
+  try {
+    try {
+      for (const b of buffers) await handle.writeFile(b);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await fs.rename(tmp, file);
+  } catch (e) {
+    await fs.unlink(tmp).catch(() => {});
+    throw e;
+  }
+}
+
+async function load(file) {
+  ok(path.extname(file).toLowerCase() === '.skytheme', '請選擇 .skytheme 主題檔。');
+  return decode(await regular(file, MAX));
+}
+
+module.exports = { load, write, collect, parts, token, leaf, ok, checked, encode, decode, regular };

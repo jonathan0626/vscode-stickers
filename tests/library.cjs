@@ -7,16 +7,23 @@ const { createHash } = require('node:crypto');
 const { createLibrary, inspect } = require('../extension/lib/library');
 const samples = require('../extension/lib/samples.json');
 const root = path.resolve(__dirname, '../extension');
-const digest = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 20);
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 20);
 
 async function test() {
   const data = {};
   for (const [file, entry] of Object.entries(samples)) {
     const bytes = await fs.readFile(path.join(root, 'media', file));
     data[file] = bytes;
-    assert.deepEqual(entry, {
-      name: entry.name, ...inspect(bytes, file), bytes: bytes.length, rev: digest(bytes)
-    }, 'Update the sample index for ' + file);
+    assert.deepEqual(
+      entry,
+      {
+        name: entry.name,
+        ...inspect(bytes, file),
+        bytes: bytes.length,
+        rev: digest(bytes),
+      },
+      'Update the sample index for ' + file
+    );
   }
   assert.deepEqual(Object.keys(samples).sort(), ['penguin.gif', 'whale.png']);
 
@@ -32,7 +39,7 @@ async function test() {
 
 async function testLibrary(library, png) {
   await library.init();
-  const file = name => path.join(library.dir, name);
+  const file = (name) => path.join(library.dir, name);
   for (let i = 1; i <= 40; i++) await fs.writeFile(file(i + '.png'), png);
   await fs.writeFile(file('invalid.png'), 'invalid');
 
@@ -75,4 +82,7 @@ async function testLibrary(library, png) {
   }
   console.log('PASS. Index, selective startup, sorted scan, cache, invalid files and replacement.');
 }
-test().catch(error => { console.error(error); process.exitCode = 1; });
+test().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
