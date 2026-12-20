@@ -339,7 +339,21 @@ async function commit(env, { meta, data }, selection, check) {
 
 async function save(env, message, check) {
   const { api, lib } = env;
-  if (parts(message.parts).includes('stickers')) await lib.scan();
+  if (parts(message.parts).includes('stickers')) {
+    // Do not implicitly refresh and export new images that the user never saw.
+    // collectStickers also checks the actual bytes against each revision.
+    const { left, center, corner } = env.choices();
+    const positions = [left, center, corner];
+    const images = [...lib.items.values()]
+      .filter(
+        (item) =>
+          positions.includes(item.id) ||
+          message.scope === 'all' ||
+          (message.scope === 'mine' && item.user)
+      )
+      .map(({ id, rev }) => [id, rev]);
+    ok(equal(message.snapshot, { positions, images }), '圖庫或位置已變更，請重新確認匯出內容。');
+  }
   const bundle = await collect(env, message);
   check();
   const file = await api.window.showSaveDialog({

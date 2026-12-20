@@ -9,6 +9,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     previewMode,
     undo = !!model.canUndo;
   let selected = { save: { palette: true, folders: true, stickers: true }, read: {} };
+  let snapshot;
   const local = () => {
     const { source, folderData } = live(),
       s = settings(),
@@ -23,6 +24,10 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     );
     const rows = s.icons === 'custom' && !folderData.paused ? folderData.rows : [],
       base = rows.find((r) => !r.name);
+    snapshot = {
+      positions: [s.left, s.center, s.corner],
+      images: list.map(({ id, rev }) => [id, rev]),
+    };
     const preview = ['src', 'assets', 'docs'].map((name, i) => {
       const r = rows.filter((x) => x.name)[i] || base;
       const id = 'sample/whale.png';
@@ -308,6 +313,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       title: q('packName').value,
       scope: q('packScope').value,
       parts: chosen(),
+      snapshot: action === 'save' && chosen().stickers ? snapshot : undefined,
       nonce,
     });
   q('undoPack').onclick = () => run('undo');

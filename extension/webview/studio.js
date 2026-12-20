@@ -74,8 +74,16 @@ function openStudio({ $, send, icon, startModel, entries, settings, show }) {
     palette.receive(m);
     folders.receive(m, page === 'folders');
     if (m.action === 'transferResult') transfer.receive(m);
-    if (page === 'share' && ['catalog', 'settings', 'artSaved', 'paletteSaved'].includes(m.action))
+    if (
+      page === 'share' &&
+      ['catalog', 'settings', 'artSaved', 'paletteSaved', 'done', 'error'].includes(m.action)
+    )
       transfer.draw();
+    if (
+      page === 'palette' &&
+      ['settings', 'done', 'catalog', 'artSaved', 'transferResult'].includes(m.action)
+    )
+      previewArt();
     if (m.action === 'open') {
       if (m.page === 'share') transfer.switchTo(m.shareMode || 'save');
       changePage(m.page || 'gallery');

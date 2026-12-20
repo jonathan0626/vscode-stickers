@@ -382,6 +382,35 @@ test('inactive icon rules preserve the local theme; undo still restores the rule
   assert.deepEqual(env.art.state().rows, []);
 });
 
+test('export matches the reviewed placements, catalog revisions and bytes on disk', async (t) => {
+  const { env, lib, file, transfer } = await fixture(t);
+  const userFile = path.join(lib.dir, 'pixel.png');
+  await fs.writeFile(userFile, png);
+  await lib.scan();
+  env.choices = () => ({
+    ...stickers,
+    corner: 'user/pixel.png',
+    center: 'off',
+    left: 'off',
+    theme: 'light',
+  });
+  const snapshot = {
+    positions: ['off', 'off', 'user/pixel.png'],
+    images: [['user/pixel.png', lib.items.get('user/pixel.png').rev]],
+  };
+  const message = { op: 'save', parts: { stickers: true }, title: 'Test', scope: 'active', snapshot };
+  await transfer.run(message);
+  const prior = await fs.readFile(file);
+  await fs.writeFile(
+    userFile,
+    await fs.readFile(path.resolve(__dirname, '../extension/media/whale.png'))
+  );
+  await assert.rejects(transfer.run(message), /圖片已變更/);
+  await lib.scan();
+  await assert.rejects(transfer.run(message), /圖庫或位置已變更/);
+  assert.deepEqual(await fs.readFile(file), prior);
+});
+
 test('export scopes are bounded and an aborted write preserves the previous theme file', async (t) => {
   const { env, lib, file, transfer } = await fixture(t);
   await fs.writeFile(path.join(lib.dir, 'pixel.png'), png);

@@ -29,7 +29,7 @@ function createCatalog(api, lib, settings, warn) {
     return [...lib.items.values()].map((item) => {
       const { id, name, user, motion, w, h, count, rev } = item;
       const uri = view.asWebviewUri(api.Uri.file(item.path));
-      return { id, name, user, motion, w, h, count, src: uri.toString() + '?v=' + rev };
+      return { id, name, user, motion, w, h, count, rev, src: uri.toString() + '?v=' + rev };
     });
   }
 

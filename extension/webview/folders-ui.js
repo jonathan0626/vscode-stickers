@@ -222,7 +222,8 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
     }
 
     if (m.action === 'catalog' && visible) buildList();
-    if (m.action === 'settings' && visible) savedList();
+    if (visible && (m.action === 'settings' || (m.action === 'done' && m.forAction === 'icons')))
+      savedList();
     if (m.action === 'error' && ['folderArt', 'pickIcon', 'icons'].includes(m.forAction)) {
       pending = false;
       refreshSlots();
