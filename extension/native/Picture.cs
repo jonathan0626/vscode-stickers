@@ -7,8 +7,9 @@ using System.Text;
 using System.Diagnostics;
 using System.Collections.Generic;
 
-// Local PNG, APNG, JPEG and GIF decoder. Limits are checked before frame allocation.
-internal sealed class Picture:IDisposable {
+// One Picture per placement. Keep resized surfaces local to each placement,
+// while identical revision keys share a single decoder and playback clock.
+internal sealed class Picture : IDisposable {
     internal static string Library;
     private static string Resolve(string key){
         string[] v=key.Split('.');
@@ -30,19 +31,115 @@ internal sealed class Picture:IDisposable {
         try{Resolve(key);return true;}catch{return false;}
     }
     internal readonly string Key;
+    // Only the UI thread constructs and releases pictures. Input only calls Valid.
+    private static readonly Dictionary<string, StickerFrames> sources =
+        new Dictionary<string, StickerFrames>(StringComparer.Ordinal);
+    private StickerFrames source;
+    private Size lastSize;
+    private Color lastColor;
+    private int lastLimit;
+    private const int SurfaceBudget = 9000000;
+    private readonly Bitmap[] surfaces;
+    private int surfaceCount, maxSurfaces;
+    private Bitmap scratch;
+    private int scratchIndex = -1;
+
+    internal Picture(string key) {
+        Key = key;
+        if (!sources.TryGetValue(key, out source)) {
+            source = new StickerFrames(Resolve(key));
+            sources.Add(key, source);
+        }
+        source.Users++;
+        surfaces = new Bitmap[source.Count];
+    }
+
+    internal int Count { get { return source.Count; } }
+    internal double Duration { get { return source.Duration; } }
+    internal int Frame(out int untilNext) { return source.Frame(out untilNext); }
+
+    internal Size Fit(int limit) {
+        // Preserve the original aspect ratio even after decoding to a smaller frame.
+        double scale = limit / (double)Math.Max(source.Width, source.Height);
+        return new Size(Math.Max(1, (int)Math.Round(source.Width * scale)),
+                        Math.Max(1, (int)Math.Round(source.Height * scale)));
+    }
+
+    private void Render(Bitmap target, int limit, Color background, int frame) {
+        var original = source[frame];
+        var dimensions = Fit(limit);
+        var bounds = new Rectangle((target.Width - dimensions.Width) / 2,
+                                   (target.Height - dimensions.Height) / 2,
+                                   dimensions.Width, dimensions.Height);
+        using (var g = Graphics.FromImage(target))
+        using (var attr = new ImageAttributes()) {
+            g.Clear(background);
+            g.CompositingMode = CompositingMode.SourceOver;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            attr.SetWrapMode(WrapMode.TileFlipXY);
+            g.DrawImage(original, bounds, 0, 0, original.Width, original.Height, GraphicsUnit.Pixel, attr);
+        }
+    }
+
+    internal Bitmap Surface(Size size, int limit, Color background, int frame) {
+        if (lastSize != size || lastColor != background || lastLimit != limit) {
+            Clear();
+            lastSize = size;
+            lastLimit = limit;
+            lastColor = background;
+            // Reserve one reusable surface for all overflow frames of long GIFs.
+            int capacity = Math.Max(1, SurfaceBudget / (size.Width * size.Height));
+            maxSurfaces = surfaces.Length <= capacity ? surfaces.Length : capacity - 1;
+        }
+        if (surfaces[frame] != null) return surfaces[frame];
+        if (scratchIndex == frame) return scratch;
+
+        if (scratch == null) scratch = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
+        scratchIndex = -1;
+        Render(scratch, limit, background, frame);
+        if (surfaceCount < maxSurfaces) {
+            surfaceCount++;
+            surfaces[frame] = scratch;
+            scratch = null;
+            return surfaces[frame];
+        }
+        scratchIndex = frame;
+        return scratch;
+    }
+
+    private void Clear() {
+        if (scratch != null) scratch.Dispose();
+        scratch = null;
+        scratchIndex = -1;
+        surfaceCount = 0;
+        for (int i = 0; i < surfaces.Length; i++) {
+            if (surfaces[i] == null) continue;
+            surfaces[i].Dispose();
+            surfaces[i] = null;
+        }
+    }
+
+    public void Dispose() {
+        if (source == null) return;
+        Clear();
+        if (--source.Users == 0) {
+            sources.Remove(Key);
+            source.Dispose();
+        }
+        source = null;
+    }
+}
+
+// Local PNG, APNG, JPEG and GIF decoder. Limits are checked before frame allocation.
+internal sealed class StickerFrames : IDisposable {
+    internal int Users;
     internal readonly int Width,Height;
-    private Rectangle content;
     private readonly Stopwatch time=new Stopwatch();
     private readonly List<Bitmap> frames=new List<Bitmap>();
     private readonly List<double> ends=new List<double>();
     private double duration;
-    private Size lastSize;
-    private Color lastColor;
-    private int lastLimit;
-    // Bound cached, resized frames to about 34 MiB per sticker.
-    private const int SurfaceBudget = 9000000;
-    private Bitmap[] surfaces;
-    private int surfaceCount, maxSurfaces;
+    internal Bitmap this[int index] { get { return frames[index]; } }
     internal int Count {get{return frames.Count;}}
     internal double Duration {get{return duration;}}
     private static int U32(byte[] b,int i){return b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3];}
@@ -68,25 +165,35 @@ internal sealed class Picture:IDisposable {
             throw new InvalidDataException("Sticker dimensions");
     }
     private static int OutputLimit(int n){
-        return n==1?4096:Math.Min(480,(int)Math.Sqrt(12000000d/n));
+        // A placement renders at most 640 pixels. Retain up to 2x that for stills.
+        return n==1?1280:Math.Min(480,(int)Math.Sqrt(12000000d/n));
     }
     private void SaveFrame(Image original,int n){
         double scale=Math.Min(1d,OutputLimit(n)/(double)Math.Max(Width,Height));
         int w=Math.Max(1,(int)Math.Round(Width*scale)), h=Math.Max(1,(int)Math.Round(Height*scale));
         var frame=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
+        // Construction owns the bitmap immediately so failed draws are released too.
+        frames.Add(frame);
         using(var g=Graphics.FromImage(frame)){
             g.CompositingMode=CompositingMode.SourceCopy;
             if(w!=Width||h!=Height)g.InterpolationMode=InterpolationMode.HighQualityBilinear;
             g.DrawImage(original,new Rectangle(0,0,w,h),0,0,Width,Height,GraphicsUnit.Pixel);
         }
-        frames.Add(frame);
     }
-    internal Picture(string key){
-        Key=key;
-        var fileInfo=new FileInfo(Resolve(key));
-        if(!fileInfo.Exists || fileInfo.Length<10 || fileInfo.Length>8388608 ||
-           (fileInfo.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Invalid file");
-        byte[] file=File.ReadAllBytes(fileInfo.FullName);
+    private static byte[] ReadFile(string path) {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Invalid file");
+        using (var stream = File.OpenRead(path))
+        using (var reader = new BinaryReader(stream)) {
+            long size = stream.Length;
+            if (size < 10 || size > 8388608) throw new InvalidDataException("Invalid sticker size");
+            var bytes = reader.ReadBytes((int)size);
+            if (bytes.Length != size) throw new EndOfStreamException();
+            return bytes;
+        }
+    }
+    internal StickerFrames(string path) : this(ReadFile(path)) {}
+    private StickerFrames(byte[] file){
         int anim=0;
         try{
             if(file.Length>32&&file[0]==137&&file[1]==80){
@@ -95,7 +202,12 @@ internal sealed class Picture:IDisposable {
                     if(len<0||len>file.Length-i-12)throw new InvalidDataException();
                     string kind=Encoding.ASCII.GetString(file,i+4,4);
                     if(kind=="IDAT")break;
-                    if(kind=="acTL"){if(len!=8)throw new InvalidDataException();anim=U32(file,i+8);break;}
+                    if(kind=="acTL"){
+                        if(len!=8)throw new InvalidDataException();
+                        anim=U32(file,i+8);
+                        if(anim<1)throw new InvalidDataException("Invalid APNG frame count");
+                        break;
+                    }
                     i+=12+len;
                 }
             }
@@ -120,9 +232,8 @@ internal sealed class Picture:IDisposable {
                     }
                 }
             }
-            content=new Rectangle(0,0,frames[0].Width,frames[0].Height);
-            surfaces=new Bitmap[frames.Count];time.Start();
-        }catch{foreach(var frame in frames)frame.Dispose();throw;}
+            time.Start();
+        }catch{Dispose();throw;}
     }
     private void ReadAnimation(byte[] file,int count){
         if(Width<1||Height<1||Width>1024||Height>1024||file[25]!=6||file[24]!=8)
@@ -154,11 +265,10 @@ internal sealed class Picture:IDisposable {
                             else g.DrawImageUnscaled(prev,area.X,area.Y);
                         }
                     }
-                    if(frames.Count>count)throw new InvalidDataException();
                 }
                 if(kind=="IEND")break;
                 if(kind=="fcTL"){
-                    if(length!=26)throw new InvalidDataException();
+                    if(length!=26||frames.Count>=count)throw new InvalidDataException();
                     area=new Rectangle(U32(file,p+12),U32(file,p+16),U32(file,p+4),U32(file,p+8));
                     if(area.Width<=0||area.Height<=0||area.Width>Width||area.Height>Height||
                        area.X<0||area.Y<0||area.X>Width-area.Width||area.Y>Height-area.Height)
@@ -166,6 +276,7 @@ internal sealed class Picture:IDisposable {
                     int den=U16(file,p+22);
                     wait=1000d*U16(file,p+20)/(den==0?100:den);
                     wait=Math.Max(10,wait);clear=file[p+24];blend=file[p+25];
+                    if(clear>2||blend>1)throw new InvalidDataException("Invalid APNG disposal or blend operation");
                     stream.SetLength(0);stream.Position=0;
                     stream.Write(file,0,8);
                     Put(header,0,area.Width);Put(header,4,area.Height);
@@ -180,53 +291,20 @@ internal sealed class Picture:IDisposable {
         if(frames.Count!=count||duration<=0)throw new InvalidDataException("Incomplete APNG");
     }
     internal int Frame(out int untilNext){
+        return FrameAt(time.Elapsed.TotalMilliseconds, out untilNext);
+    }
+    internal int FrameAt(double elapsed, out int untilNext){
         if(frames.Count==1){untilNext=115;return 0;}
         // Repeat playback of the entire original sticker. No interpolated poses.
-        double position=time.Elapsed.TotalMilliseconds%duration;
+        double position=elapsed%duration;
         int index=ends.BinarySearch(position);
         index=index<0?~index:Math.Min(index+1,ends.Count-1);
         untilNext=Math.Max(1,(int)Math.Ceiling(ends[index]-position));
         return index;
     }
-    internal Size Fit(int limit){
-        double scale=limit/(double)Math.Max(content.Width,content.Height);
-        return new Size(Math.Max(1,(int)Math.Round(content.Width*scale)),Math.Max(1,(int)Math.Round(content.Height*scale)));
+    public void Dispose() {
+        foreach (var frame in frames) frame.Dispose();
+        frames.Clear();
+        time.Stop();
     }
-    internal Bitmap Surface(Size size,int limit,Color background,int frame){
-        if(lastSize!=size||lastColor!=background||lastLimit!=limit){
-            Clear();lastSize=size;lastLimit=limit;lastColor=background;
-            int capacity=Math.Max(1,SurfaceBudget/(size.Width*size.Height));
-            maxSurfaces=surfaces.Length<=capacity?capacity:capacity-1;
-        }
-        if(surfaces[frame]!=null)return surfaces[frame];
-        // Keep a stable subset for long GIFs. Only the current overflow frame
-        // is transient, so a cache miss never purges all previously resized frames.
-        if(surfaceCount>=maxSurfaces){
-            if(scratch!=null)scratch.Dispose();
-            scratch=null;
-        }
-        var b=new Bitmap(size.Width,size.Height,PixelFormat.Format32bppPArgb);
-        using(var g=Graphics.FromImage(b))
-        using(var attr=new ImageAttributes()){
-            g.Clear(background);
-            g.CompositingMode=CompositingMode.SourceOver;
-            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-            g.PixelOffsetMode=PixelOffsetMode.HighQuality;
-            attr.SetWrapMode(WrapMode.TileFlipXY);
-            var dimensions=Fit(limit);
-            var target=new Rectangle((size.Width-dimensions.Width)/2,(size.Height-dimensions.Height)/2,dimensions.Width,dimensions.Height);
-            g.DrawImage(frames[frame],target,content.X,content.Y,content.Width,content.Height,GraphicsUnit.Pixel,attr);
-        }
-        if(surfaceCount>=maxSurfaces)return scratch=b;
-        surfaceCount++;
-        return surfaces[frame]=b;
-    }
-    private Bitmap scratch;
-    private void Clear(){
-        if(scratch!=null){scratch.Dispose();scratch=null;}
-        surfaceCount=0;
-        if(surfaces==null)return;
-        for(int i=0;i<surfaces.Length;i++)if(surfaces[i]!=null){surfaces[i].Dispose();surfaces[i]=null;}
-    }
-    public void Dispose(){Clear();foreach(var b in frames)b.Dispose();}
 }

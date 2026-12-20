@@ -2,16 +2,13 @@ using System;
 using System.Reflection;
 using System.Drawing;
 using System.IO;
-using System.Runtime.InteropServices;
 class AreaCheck{
-    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
     static BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
     static int n=0;
     static void Assert(bool good,string err){
         if(!good)throw new Exception(err);++n;
     }
     static int Run(string[] args){
-        SetProcessDpiAwarenessContext(new IntPtr(-4));
         var asm=Assembly.LoadFile(Path.GetFullPath(args[0]));
         var type=asm.GetType("ExplorerBox");
         var calc=type.GetMethod("Limit",flags);

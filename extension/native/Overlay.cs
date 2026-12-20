@@ -4,8 +4,6 @@ using System;
 using System.IO;
 using System.Text;
 using System.Drawing;
-using System.Drawing.Imaging;
-using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using System.Windows.Forms;
@@ -79,24 +77,37 @@ internal sealed class PictureWindow:NativeWindow,IDisposable {
         if(msg.Msg==0x21){msg.Result=new IntPtr(3);return;} // MA_NOACTIVATE
         base.WndProc(ref msg);
     }
-    internal bool PaintAt(Rectangle rect,Bitmap bmp,int opacity){
+    private bool Upload(Rectangle rect, Bitmap bmp, int opacity) {
+        IntPtr screen = IntPtr.Zero, dc = IntPtr.Zero, hb = IntPtr.Zero, old = IntPtr.Zero;
+        try {
+            screen = Win.GetDC(IntPtr.Zero);
+            if (screen == IntPtr.Zero) return false;
+            dc = Win.CreateCompatibleDC(screen);
+            if (dc == IntPtr.Zero) return false;
+            hb = bmp.GetHbitmap(Color.FromArgb(0));
+            old = Win.SelectObject(dc, hb);
+            if (old == IntPtr.Zero) return false;
+            var pt = rect.Location;
+            var size = rect.Size;
+            var zero = Point.Empty;
+            var mix = new Win.Blend { Alpha = (byte)opacity, Mode = 1 };
+            return Win.UpdateLayeredWindow(Handle, screen, ref pt, ref size, dc, ref zero, 0, ref mix, 2);
+        } finally {
+            // GDI+ may throw after the DC has been acquired. Release partial allocations too.
+            if (old != IntPtr.Zero) Win.SelectObject(dc, old);
+            if (hb != IntPtr.Zero) Win.DeleteObject(hb);
+            if (dc != IntPtr.Zero) Win.DeleteDC(dc);
+            if (screen != IntPtr.Zero) Win.ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+    internal bool PaintAt(Rectangle rect,Bitmap bmp,int opacity,bool frameChanged){
         if(Handle==IntPtr.Zero)return false;
-        if(rect.Size==previous.Size && bmp==previousSurface && opacity==alpha){
-            if(rect.Location!=previous.Location)Win.SetWindowPos(Handle,IntPtr.Zero,rect.Left,rect.Top,rect.Width,rect.Height,0x0014);
+        // Long animations reuse a scratch bitmap. Its identity alone cannot detect a new frame.
+        if(!frameChanged && rect.Size==previous.Size && bmp==previousSurface && opacity==alpha){
+            if(rect.Location!=previous.Location &&
+               !Win.SetWindowPos(Handle,IntPtr.Zero,rect.Left,rect.Top,rect.Width,rect.Height,0x0014))return false;
         }else{
-            {
-                IntPtr screen=Win.GetDC(IntPtr.Zero);
-                IntPtr dc=Win.CreateCompatibleDC(screen);
-                IntPtr hb=bmp.GetHbitmap(Color.FromArgb(0));
-                IntPtr old=Win.SelectObject(dc,hb);
-                try{
-                    var pt=rect.Location;var size=rect.Size;var zero=Point.Empty;
-                    var mix=new Win.Blend{Op=0,Flags=0,Alpha=(byte)opacity,Mode=1};
-                    if(!Win.UpdateLayeredWindow(Handle,screen,ref pt,ref size,dc,ref zero,0,ref mix,2))return false;
-                }finally{
-                    Win.SelectObject(dc,old);Win.DeleteObject(hb);Win.DeleteDC(dc);Win.ReleaseDC(IntPtr.Zero,screen);
-                }
-            }
+            if(!Upload(rect,bmp,opacity))return false;
             previousSurface=bmp;alpha=opacity;
         }
         previous=rect;
@@ -109,7 +120,7 @@ internal sealed class PictureWindow:NativeWindow,IDisposable {
 internal static class EditorBox {
     private static AutomationElement cached;
     private static IntPtr owner;
-// An edit field alone does not identify a quick picker. The terminal,
+    // An edit field alone does not identify a quick picker. The terminal,
     // search sidebar and webview chat inputs are edit controls as well.
     private static bool HasClass(string classes,string value){
         return (" "+classes+" ").IndexOf(" "+value+" ",StringComparison.OrdinalIgnoreCase)>=0;
@@ -202,13 +213,15 @@ internal static class EditorBox {
 internal static class ExplorerBox {
     private static AutomationElement host,body;
     private static IntPtr owner;
-    private static readonly Condition hostRule=new OrCondition(
-        new PropertyCondition(AutomationElement.AutomationIdProperty,"workbench.view.explorer"),
-        new PropertyCondition(AutomationElement.ClassNameProperty,"composite viewlet explorer-viewlet"));
-    private static readonly Condition contentRule=new OrCondition(
-        new PropertyCondition(AutomationElement.ClassNameProperty,"welcome-view-content"),
-        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Tree));
-    private static readonly TreeWalker hostWalker=new TreeWalker(hostRule),bodyWalker=new TreeWalker(contentRule);
+    // Geometry is also used by offline tests. Only load UIA walkers when reading a live pane.
+    private static class Walkers {
+        internal static readonly TreeWalker Host = new TreeWalker(new OrCondition(
+            new PropertyCondition(AutomationElement.AutomationIdProperty,"workbench.view.explorer"),
+            new PropertyCondition(AutomationElement.ClassNameProperty,"composite viewlet explorer-viewlet")));
+        internal static readonly TreeWalker Body = new TreeWalker(new OrCondition(
+            new PropertyCondition(AutomationElement.ClassNameProperty,"welcome-view-content"),
+            new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Tree)));
+    }
     private static Rectangle Bounds(AutomationElement node){
         if(node==null)return Rectangle.Empty;
         var b=node.Current.BoundingRectangle;
@@ -226,13 +239,13 @@ internal static class ExplorerBox {
             if(host==null){
                 var root=AutomationElement.FromHandle(hwnd);
                 if(root==null)return Rectangle.Empty;
-                host=hostWalker.GetFirstChild(root);
+                host=Walkers.Host.GetFirstChild(root);
                 if(host==null)return Rectangle.Empty;
                 owner=hwnd;
             }
             var whole=Bounds(host);
             if(whole.IsEmpty){Clear();return Rectangle.Empty;}
-            if(body==null)body=bodyWalker.GetFirstChild(host);
+            if(body==null)body=Walkers.Body.GetFirstChild(host);
             if(body==null)return Rectangle.Empty;
             var area=Rectangle.Intersect(whole,Bounds(body));
             if(area.IsEmpty||area.Width<whole.Width*.65){body=null;return Rectangle.Empty;}
@@ -282,10 +295,13 @@ internal sealed class Layer:IDisposable {
     internal int Next=110;
     internal string Key{get{return art!=null?art.Key:"off";}}
     internal int Index{get{return current;}}
-    internal void Use(string key){
+    internal bool Invalid { get { return failed != null; } }
+    internal void Use(string key, bool visible){
+        // Keep the same source warm if the pane briefly disappears. A new key
+        // releases the old source immediately, but only decodes when visible.
         if(key==failed || (key==Key && failed==null))return;
         Dispose();failed=null;
-        if(key!="off")try{art=new Picture(key);}catch(Exception){failed=key;Status="invalid";}
+        if(visible && key!="off")try{art=new Picture(key);}catch(Exception){failed=key;Status="invalid";}
     }
     internal void Hide(){
         if(view!=null){view.Dispose();view=null;}
@@ -300,7 +316,7 @@ internal sealed class Layer:IDisposable {
         if(current==index && lastPlace==place && lastLimit==limit && lastAlpha==opacity &&
            lastBackground==background && Win.IsWindowVisible(view.Handle))return;
         Bitmap surface=art.Surface(place.Size,limit,background,index);
-        if(!view.PaintAt(place,surface,opacity)){Hide();return;}
+        if(!view.PaintAt(place,surface,opacity,current!=index)){Hide();return;}
         current=index;lastPlace=place;lastLimit=limit;lastAlpha=opacity;lastBackground=background;
         if(!Companion.Diagnostics)return;
         int mask=Win.GetWindowLong(view.Handle,-20);
@@ -318,7 +334,45 @@ internal sealed class Companion:ApplicationContext {
         internal double zoom;
         internal string corner,center,left;
         internal Color background;
-        internal bool dim,settings,dark,leftDim,hasTabs;
+        internal bool dim,leftDim,hasTabs;
+
+        private static bool Integer(string text, int min, int max, out int value) {
+            return Int32.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value)
+                && value >= min && value <= max;
+        }
+
+        private static bool Flag(string text) {
+            return text == "0" || text == "1";
+        }
+
+        internal static Options Parse(string line) {
+            var v = line.Split(' ');
+            if (v.Length != 19 || v[0] != "show" || v[18] != "explorer") return null;
+            if (!Picture.Valid(v[1]) || !Picture.Valid(v[2]) || !Picture.Valid(v[13])) return null;
+            // Fields 11 and 12 are reserved for compatibility with older hosts.
+            if (!Flag(v[10]) || !Flag(v[11]) || !Flag(v[12]) || !Flag(v[16]) || !Flag(v[17])) return null;
+            var o = new Options();
+            int rgb;
+            if (!Integer(v[3], 72, 320, out o.cornerSize) ||
+                !Integer(v[4], 100, 264, out o.centerSize) ||
+                !Integer(v[5], 25, 255, out o.alpha) ||
+                !Double.TryParse(v[6], NumberStyles.Float, CultureInfo.InvariantCulture, out o.zoom) ||
+                !(o.zoom >= 0.5 && o.zoom <= 4) ||
+                !Integer(v[7], 0, Int32.MaxValue, out o.pid) ||
+                !Integer(v[8], 0, 6, out o.buttons) ||
+                v[9].Length != 6 ||
+                !Int32.TryParse(v[9], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb) ||
+                !Integer(v[14], 72, 320, out o.leftSize) ||
+                !Integer(v[15], 25, 255, out o.leftAlpha)) return null;
+            o.corner = v[1];
+            o.center = v[2];
+            o.left = v[13];
+            o.background = Color.FromArgb(255, Color.FromArgb(rgb));
+            o.dim = v[10] == "1";
+            o.leftDim = v[16] == "1";
+            o.hasTabs = v[17] == "1";
+            return o;
+        }
     }
     private volatile Options opts;
     private volatile bool done;
@@ -341,23 +395,8 @@ internal sealed class Companion:ApplicationContext {
             while((line=Console.ReadLine())!=null){
                 if(line=="quit")break;
                 if(line=="hide"){opts=null;continue;}
-                var v=line.Split(' ');
-                int size,alpha,pid,logoSize,rows,rgb,leftSize,leftAlpha;double zoom;
-                if(v.Length!=19 || v[18]!="explorer" || !Picture.Valid(v[13]) ||
-                   !Int32.TryParse(v[14],out leftSize)||leftSize<72||leftSize>320||
-                   !Int32.TryParse(v[15],out leftAlpha)||leftAlpha<25||leftAlpha>255||
-                   (v[16]!="1"&&v[16]!="0")||(v[17]!="1"&&v[17]!="0")||
-                   v[0]!="show" || !Picture.Valid(v[1]) || !Picture.Valid(v[2]) ||
-                   !Int32.TryParse(v[3],out size)||size<72||size>320||
-                   !Int32.TryParse(v[4],out logoSize)||logoSize<100||logoSize>264||
-                   !Int32.TryParse(v[5],out alpha)||alpha<25||alpha>255||
-                   !Double.TryParse(v[6],NumberStyles.Float,CultureInfo.InvariantCulture,out zoom)||!(zoom>=.5&&zoom<=4)||
-                   !Int32.TryParse(v[7],out pid)||pid<0||
-                   !Int32.TryParse(v[8],out rows)||rows<0||rows>6||
-                   v[9].Length!=6||!Int32.TryParse(v[9],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out rgb))continue;
-                opts=new Options{corner=v[1],center=v[2],cornerSize=size,centerSize=logoSize,alpha=alpha,
-                     zoom=zoom,pid=pid,buttons=rows,background=Color.FromArgb(255,Color.FromArgb(rgb)),dim=v[10]=="1",settings=v[11]=="1",dark=v[12]=="1",
-                     left=v[13],leftSize=leftSize,leftAlpha=leftAlpha,leftDim=v[16]=="1",hasTabs=v[17]=="1"};
+                var update = Options.Parse(line);
+                if (update != null) opts = update;
             }
         }catch(IOException){}finally{done=true;}
     }
@@ -447,34 +486,45 @@ internal sealed class Companion:ApplicationContext {
             if(nextExplorer!=0)ExplorerBox.Clear();
             nextExplorer=0;explorerArea=Rectangle.Empty;
         }
-        if(window.Size!=bounds.Size||previous!=o||layoutChange||now>=deadline){
+        if(o.center=="off" && o.corner=="off"){
+            // Explorer-only sessions do not need to query the editor accessibility tree.
+            if(deadline!=0)EditorBox.Clear();
+            rect=Rectangle.Empty;missed=0;buttonY=-1;deadline=0;
+        }else if(window.Size!=bounds.Size||previous!=o||layoutChange||now>=deadline){
             var oldRect=rect;
             var box=EditorBox.Read(fg);
             if(!box.IsEmpty){rect=Rectangle.Intersect(box,bounds);missed=0;}
             else{missed++;rect=Rectangle.Empty;}
             buttonY=(!rect.IsEmpty&&o.center!="off"&&o.buttons!=0)?EditorBox.FirstActionTop(rect):-1;
             deadline=uptime.ElapsedMilliseconds+(missed>0?Math.Min(missed*240,1800):oldRect.Size!=rect.Size?90:360);
-            previous=o;
         }else if(bounds.Location!=window.Location&&!rect.IsEmpty){
             rect.Offset(bounds.X-window.X,bounds.Y-window.Y);
             if(buttonY>=0)buttonY+=bounds.Y-window.Y;
         }
+        previous=o;
         window=bounds;
         bool canEdit=rect.Width>=100&&rect.Height>=115;
+        if(Win.GetForegroundWindow()!=fg||opts!=o){Hide("waiting");return;}
+        corner.Use(o.corner, canEdit);
+        logo.Use(o.center, canEdit);
+        left.Use(o.left, !explorerArea.IsEmpty);
         if(!canEdit){
             corner.Hide();logo.Hide();
-            if(!wantsExplorer||explorerArea.IsEmpty){left.Hide();Report("no-editor-bounds");return;}
+            if(!wantsExplorer||explorerArea.IsEmpty){
+                left.Hide();
+                if(timer.Interval!=155)timer.Interval=155;
+                Report("no-editor-bounds");
+                return;
+            }
         }
         if(Win.GetForegroundWindow()!=fg||opts!=o){Hide("waiting");return;}
         double dpi=1;
         try{dpi=Math.Max(.75,Win.GetDpiForWindow(fg)/96.0);}catch(EntryPointNotFoundException){}
         double scale=o.zoom*dpi;
-        corner.Use(o.corner);left.Use(o.left);logo.Use(o.center);
-        if(Win.GetForegroundWindow()!=fg||opts!=o){Hide("waiting");return;}
-        if(o.center!="off" && now>=pickerDeadline){
+        if(canEdit && logo.Key!="off" && now>=pickerDeadline){
             picking=EditorBox.InPicker(fg,rect);
             pickerDeadline=now+155;
-        }else if(o.center=="off"){pickerDeadline=0;picking=false;}
+        }else if(!canEdit || logo.Key=="off"){pickerDeadline=0;picking=false;}
         var logoRect=Rectangle.Empty;
         int shortcutTop=-1;
         if(canEdit&&logo.Key!="off"&&!picking){
@@ -502,7 +552,7 @@ internal sealed class Companion:ApplicationContext {
         ExplorerBox.Draw(left,fg,explorerArea,o.leftSize,scale,o.leftDim,o.leftAlpha);
         int delay=Math.Max(10,Math.Min((o.dim||o.leftDim)?70:100,Math.Min(left.Next,Math.Min(corner.Next,logo.Next))));
         if(timer.Interval!=delay)timer.Interval=delay;
-        if((o.corner!="off" && corner.Key=="off")||(o.center!="off" && logo.Key=="off")||(o.left!="off" && left.Key=="off")){
+        if(corner.Invalid || logo.Invalid || left.Invalid){
             Report("invalid-image");return;
         }
         // Emit one transition per visible state. Per-frame diagnostics are opt-in.
