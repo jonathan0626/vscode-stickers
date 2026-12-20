@@ -1,9 +1,12 @@
 {
   "name": "sky-stickers",
   "publisher": "sky-tools",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "displayName": "vscode-stickers",
-  "description": "在 VS Code 顯示貼圖，調整深淺配色與資料夾圖示。支援 GIF、APNG 與主題匯入匯出，適用於 Windows x64。",
+  "description": "在 VS Code 預覽及配置動態貼圖，自訂編輯器配色、資料夾圖示，並用 .skytheme 分享整套外觀。適用於 Windows x64。",
+  "keywords": ["stickers", "gif", "apng", "color theme", "file icons"],
+  "homepage": "https://github.com/jonathan0626/vscode-stickers#readme",
+  "bugs": { "url": "https://github.com/jonathan0626/vscode-stickers/issues" },
   "icon": "media/whale.png",
   "engines": {
     "vscode": "^1.90.0"

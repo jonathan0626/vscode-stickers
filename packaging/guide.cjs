@@ -4,14 +4,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const { version } = require('../extension/package.json');
-const read = file => fs.readFileSync(path.join(root, file));
+const read = (file) => fs.readFileSync(path.join(root, file));
 const source = read('extension/README.md').toString('utf8');
-const shots = { '貼圖': ['gallery'], '配色與圖示': ['palette','folders'], '主題分享': ['preview'] };
+const shots = { 貼圖: ['gallery'], 配色與圖示: ['palette', 'folders'], 主題分享: ['preview'] };
 
 function inline(value) {
-  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-    .replace(/\x60([^\x60]+)\x60/g,'<code>$1</code>')
-    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
 const body = [];
@@ -30,7 +33,7 @@ for (const block of source.trim().split(/\r?\n\r?\n/)) {
     section = block.slice(3);
     body.push('<h2>' + inline(section) + '</h2>');
   } else if (block.startsWith('- ')) {
-    const items = block.split(/\r?\n/).map(line => '<li>' + inline(line.slice(2)) + '</li>');
+    const items = block.split(/\r?\n/).map((line) => '<li>' + inline(line.slice(2)) + '</li>');
     body.push('<ul>' + items.join('') + '</ul>');
   } else {
     body.push('<p>' + inline(block) + '</p>');
@@ -50,6 +53,8 @@ const html = [
   'h2{margin:32px 0 12px;padding-top:16px;border-top:1px solid var(--line);font-size:20px}',
   'ul{padding-left:22px}li{margin:6px 0}code{font-size:.9em;background:var(--code);padding:2px 5px;border-radius:4px}',
   'img{display:block;width:100%;border-radius:10px;margin:18px 0}h2{break-after:avoid}img{break-inside:avoid}',
-  '</style></head><body><main>', ...body, '</main></body></html>'
+  '</style></head><body><main>',
+  ...body,
+  '</main></body></html>',
 ].join('\n');
 fs.writeFileSync(process.argv[2], html);

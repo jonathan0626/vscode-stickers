@@ -1,0 +1,15 @@
+{
+  "name": "vscode-stickers-dev",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/*.cjs",
+    "test:webview": "node tools/check-webview.cjs",
+    "preview": "node tools/preview.cjs",
+    "screenshots": "node tools/check-webview.cjs --screenshots"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "prettier": "3.6.2"
+  }
+}

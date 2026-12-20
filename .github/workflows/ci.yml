@@ -1,0 +1,30 @@
+name: Windows extension
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Compile and test the extension, native helper and packages
+        shell: powershell
+        run: |
+          .\build.ps1
+          # Rebuild in place to verify replacement of existing archives.
+          .\build.ps1
+      - name: Install isolated webview test tools
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --only-shell chromium
+      - name: Exercise the webview with a mock VS Code host
+        run: npm run test:webview

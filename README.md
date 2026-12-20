@@ -1,31 +1,85 @@
-# vscode-stickers
+<p align="center">
+  <img src="extension/media/whale.png" width="76" alt="">
+</p>
 
-在 VS Code 的檔案總管底部、空白編輯區中央和編輯區右下角顯示貼圖。支援 GIF、APNG、自訂配色與資料夾圖示。
+<h1 align="center">vscode-stickers</h1>
 
-**Windows 10 / 11 x64** · VS Code 桌面版 1.90 以上
+<p align="center">
+  Animated stickers, custom folder icons and shareable color themes for VS Code on Windows.
+</p>
 
-[下載 Windows 安裝包](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.8.0/vscode-stickers-1.8.0-windows-x64.zip) · [下載 VSIX](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.8.0/vscode-stickers-1.8.0.vsix) · [使用指南](extension/README.md)
+<p align="center">
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/latest">Latest release</a> &nbsp;·&nbsp;
+  <a href="extension/README.md">繁體中文指南</a> &nbsp;·&nbsp;
+  <a href="docs/architecture.md">Architecture</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/actions/workflows/ci.yml">Windows CI</a>
+</p>
 
-![三個貼圖位置與主題匯出預覽](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery-light.png">
+  <img src="docs/gallery.png" alt="The sticker gallery and a live preview of a penguin in the lower right of an editor" width="100%">
+</picture>
 
-## 安裝
+## Get started
 
-1. 解壓縮安裝包，執行 `Install.cmd`。若下載 VSIX，請從擴充功能面板的 `…` 選擇 `Install from VSIX…`。
-2. 按 `Ctrl + Shift + P`，執行 `vscode-stickers: 開啟貼圖圖庫`。
-3. 選擇位置和圖片，按「套用」，關閉圖庫即可查看。中央貼圖需套用晴空或夜空配色，並關閉所有編輯分頁。
+**Windows 10 or 11 x64** · VS Code desktop 1.90+ · Traditional Chinese interface
 
-## 快捷鍵
+1. Download a [published build](https://github.com/jonathan0626/vscode-stickers/releases/latest). Extract the Windows ZIP and run `Install.cmd`, or select **Extensions → … → Install from VSIX…** and choose the VSIX.
+2. Press **Ctrl+Shift+P** and run **vscode-stickers: 開啟貼圖圖庫**.
+3. Choose a position, select a sticker and click **套用**. Close the gallery to see the overlay.
 
-選用晴空或夜空配色時可使用以下快捷鍵。
+The screenshots show the 1.9.0 source build. [Build this revision](#build-and-test) to try it before release. Packages include an unsigned Windows helper. For WSL or SSH workspaces, install on the local Windows side.
 
-| 快捷鍵 | 功能 |
+| Position | When it appears | Controls |
+| --- | --- | --- |
+| Explorer | At the bottom of the file list while Explorer is open | Size, opacity, dim on hover |
+| Empty editor | With all tabs closed and either 晴空 or 夜空 active | Size, restore the VS Code logo |
+| Editor corner | At the lower right of the editor | Size, opacity, dim on hover |
+
+## Design a theme
+
+| Light and dark palettes | Folder icons |
 | --- | --- |
-| `Ctrl + Alt + 7` | 開啟貼圖圖庫 |
-| `Ctrl + Alt + 8` | 切換深淺配色 |
-| `Ctrl + Alt + 9` | 顯示或隱藏右下角貼圖 |
+| ![Live editor preview with a lavender color palette](docs/palette.png) | ![A folder rule with separate open and closed icon slots](docs/folders.png) |
+| Tune 15 interface and syntax colors per mode. Inspect text contrast before applying a draft. | Use a static PNG or JPEG for all folders or match a name like `src`. Choose separate open and closed states. |
 
-## 建置
+<details>
+<summary><strong>Share a theme with another installation</strong></summary>
 
-在 Windows x64 安裝 Node.js 22 以上，使用 PowerShell 5.1 或 7 執行 `.\build.ps1`。腳本使用 .NET Framework 4.x 的 C# 編譯器，測試通過後會在 `dist/` 產生 VSIX 和 ZIP。
+![Theme export preview with an Explorer sticker, empty editor and corner sticker](docs/preview.png)
 
-[版本紀錄](https://github.com/jonathan0626/vscode-stickers/releases) · [範例素材與授權](extension/NOTICE.txt)
+Select the palette, folder rules and stickers to include in a `.skytheme` file. Review the original images, filenames and rule names before sharing. On import, preview the contents and select the sections to apply. **復原上次匯入** restores affected settings during the current session and keeps the new stickers in your library.
+
+</details>
+
+## Keyboard shortcuts
+
+These bindings are active with the 晴空 and 夜空 themes. The Command Palette is available with other themes.
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+Alt+7` | Open the gallery |
+| `Ctrl+Alt+8` | Toggle light and dark themes |
+| `Ctrl+Alt+9` | Toggle the corner sticker |
+
+## Build and test
+
+Use Windows x64, Node.js 22+, PowerShell 5.1 or 7 and the .NET Framework 4.x compiler. The extension has no runtime npm dependencies.
+
+```powershell
+.\build.ps1
+```
+
+The script runs Node tests, compiles the C# helper and checks focus logic, layout and animation frames. It verifies both archives and writes the VSIX, Windows ZIP and `SHA256SUMS.txt` to `dist/`.
+
+**Preview the gallery without installing the extension**
+
+```powershell
+npm run preview
+```
+
+Open `.build/stickers.html`. The preview uses the shipped webview with an in-memory host. It does not modify VS Code or open native windows. See [architecture and testing](docs/architecture.md) for the full verification workflow.
+
+---
+
+[Jonathan Peng](https://github.com/jonathan0626) · [Sample artwork and licenses](extension/NOTICE.txt) · [Release history](https://github.com/jonathan0626/vscode-stickers/releases)

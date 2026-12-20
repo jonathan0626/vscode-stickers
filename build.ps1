@@ -16,18 +16,40 @@ $flags = @(
 function Write-StickerArchive {
     param([string]$Destination, [System.Collections.IDictionary]$Entries)
     $temp = $Destination + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
-    $zip = [IO.Compression.ZipFile]::Open($temp, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        foreach ($name in $Entries.Keys) {
-            $source = $Entries[$name]
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $zip, $source, $name, [IO.Compression.CompressionLevel]::Optimal)
+        $zip = [IO.Compression.ZipFile]::Open($temp, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($name in $Entries.Keys) {
+                $source = $Entries[$name]
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                    $zip, $source, $name, [IO.Compression.CompressionLevel]::Optimal)
+            }
+        } finally {
+            $zip.Dispose()
+        }
+
+        # Verify the finished archive before replacing a previous local build.
+        $check = [IO.Compression.ZipFile]::OpenRead($temp)
+        try {
+            if ($check.Entries.Count -ne $Entries.Count) { throw "Unexpected entry count in $temp" }
+            foreach ($entry in $check.Entries) {
+                $source = $Entries[$entry.FullName]
+                if (!$source -or $entry.Length -ne (Get-Item -LiteralPath $source).Length) {
+                    throw "Archive entry mismatch: $($entry.FullName)"
+                }
+            }
+        } finally {
+            $check.Dispose()
+        }
+        if ([IO.File]::Exists($Destination)) {
+            # PowerShell 5.1 otherwise turns $null into an empty backup path.
+            [IO.File]::Replace($temp, $Destination, [System.Management.Automation.Language.NullString]::Value)
+        } else {
+            [IO.File]::Move($temp, $Destination)
         }
     } finally {
-        $zip.Dispose()
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
     }
-    [IO.File]::Copy($temp, $Destination, $true)
-    [IO.File]::Delete($temp)
     Write-Output "Built $Destination"
 }
 
@@ -45,10 +67,10 @@ try {
         node --check $script.FullName
         if ($LASTEXITCODE) { throw "Invalid JavaScript in $($script.Name)" }
     }
-    foreach ($test in 'library', 'layout') {
-        node "tests/$test.cjs"
-        if ($LASTEXITCODE) { throw "$test tests failed" }
-    }
+    $tests = @(Get-ChildItem -LiteralPath 'tests' -File -Filter '*.cjs' | Sort-Object Name | ForEach-Object { $_.FullName })
+    if (!$tests.Count) { throw 'No JavaScript tests found' }
+    node --test @tests
+    if ($LASTEXITCODE) { throw 'JavaScript tests failed' }
 
     $overlay = Join-Path $stage 'SkyOverlay.exe'
     & $compiler @flags '/target:winexe' "/out:$overlay" extension\native\Overlay.cs extension\native\Picture.cs
@@ -102,7 +124,13 @@ try {
     foreach ($file in 'README.md','NOTICE.txt','Apache-2.0.txt') {
         $bundle["$name/$file"] = Join-Path $root "extension/$file"
     }
-    Write-StickerArchive (Join-Path $dist "$name-windows-x64.zip") $bundle
+    $windowsZip = Join-Path $dist "$name-windows-x64.zip"
+    Write-StickerArchive $windowsZip $bundle
+    $checksums = foreach ($package in $vsix,$windowsZip) {
+        $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hash + '  ' + [IO.Path]::GetFileName($package)
+    }
+    [IO.File]::WriteAllLines((Join-Path $dist 'SHA256SUMS.txt'), [string[]]$checksums, $utf8)
 } finally {
     Pop-Location
 }
