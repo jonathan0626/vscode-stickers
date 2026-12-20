@@ -1,39 +1,26 @@
-<p align="center">
-  <img src="extension/media/whale.png" width="76" alt="">
-</p>
-
-<h1 align="center">vscode-stickers</h1>
+![VS Code Stickers — animated stickers, folder icons and shareable themes for VS Code on Windows](docs/cover.png)
 
 <p align="center">
-  Animated stickers, custom folder icons and shareable color themes for VS Code on Windows.
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip"><strong>Windows x64 ZIP</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix">VSIX</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.9.0">Release notes v1.9.0</a> &nbsp;·&nbsp;
+  <a href="extension/README.md">繁體中文指南</a>
 </p>
-
-<p align="center">
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip"><strong>Download for Windows x64</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix">Download VSIX</a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.9.0">v1.9.0 release notes</a>
-</p>
-
-<p align="center">
-  <a href="extension/README.md">繁體中文指南</a> &nbsp;·&nbsp;
-  <a href="docs/architecture.md">Architecture</a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/actions/workflows/ci.yml">Windows CI</a>
-</p>
-
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/gallery-light.png">
-  <img src="docs/gallery.png" alt="The sticker gallery and a live preview of a penguin in the lower right of an editor" width="100%">
-</picture>
 
 ## Get started
 
 **Windows 10 or 11 x64** · VS Code desktop 1.90+ · Traditional Chinese interface
 
-1. Extract the [Windows ZIP](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip) and run `Install.cmd`. For manual installation, download the [VSIX](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix) and choose **Extensions → … → Install from VSIX…**.
-2. Press **Ctrl+Shift+P** and run **vscode-stickers: 開啟貼圖圖庫**.
-3. Choose a position, select a sticker and click **套用**. Close the gallery to see the overlay.
+Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/SHA256SUMS.txt) before installing. For WSL or SSH workspaces, install on the local Windows side.
 
-Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/SHA256SUMS.txt). For WSL or SSH workspaces, install on the local Windows side.
+1. Extract the **ZIP** and run `Install.cmd`. For the **VSIX**, choose **Extensions → … → Install from VSIX…** in VS Code.
+2. Press **Ctrl+Shift+P** and run **vscode-stickers: 開啟貼圖圖庫**.
+3. Pick a position and a sticker, then click **套用**. Close the gallery to see the overlay.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery-light.png">
+  <img src="docs/gallery.png" alt="The sticker gallery and a live preview of a penguin in the lower right of an editor" width="100%">
+</picture>
 
 | Position | When it appears | Controls |
 | --- | --- | --- |
@@ -77,14 +64,16 @@ Use Windows x64, Node.js 22+, PowerShell 5.1 or 7 and the .NET Framework 4.x com
 
 The script runs Node tests, compiles the C# helper and checks focus logic, layout and animation frames. It verifies both archives and writes the VSIX, Windows ZIP and `SHA256SUMS.txt` to `dist/`.
 
-**Preview the gallery without installing the extension**
+### Preview without installing
 
 ```powershell
 npm run preview
 ```
 
-Open `.build/stickers.html`. The preview uses the shipped webview with an in-memory host. It does not modify VS Code or open native windows. See [architecture and testing](docs/architecture.md) for the full verification workflow.
+Open `.build/stickers.html`. The preview uses the shipped webview with an in-memory host. It does not modify VS Code or open native windows.
+
+[Architecture and testing](docs/architecture.md) · [Windows CI](https://github.com/jonathan0626/vscode-stickers/actions/workflows/ci.yml) · [Release history](https://github.com/jonathan0626/vscode-stickers/releases)
 
 ---
 
-[Jonathan Peng](https://github.com/jonathan0626) · [Sample artwork and licenses](extension/NOTICE.txt) · [Release history](https://github.com/jonathan0626/vscode-stickers/releases)
+The cover adapts Google’s [Noto Emoji Spouting Whale](extension/NOTICE.txt) as a 3D sticker under the [Apache License 2.0](extension/Apache-2.0.txt).
