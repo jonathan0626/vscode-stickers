@@ -26,14 +26,17 @@ function createPreview({ $, icon, note }) {
     }
   }
 
-  const observer = new IntersectionObserver(changes => {
-    for (const { target, isIntersecting } of changes) {
-      if (!sources.has(target) || !target.isConnected) continue;
-      if (isIntersecting) nearby.add(target);
-      else nearby.delete(target);
-      syncThumbnail(target);
-    }
-  }, { rootMargin: '96px 0px' });
+  const observer = new IntersectionObserver(
+    (changes) => {
+      for (const { target, isIntersecting } of changes) {
+        if (!sources.has(target) || !target.isConnected) continue;
+        if (isIntersecting) nearby.add(target);
+        else nearby.delete(target);
+        syncThumbnail(target);
+      }
+    },
+    { rootMargin: '96px 0px' }
+  );
 
   function thumbnail(item) {
     const img = new Image();
@@ -90,7 +93,7 @@ function createPreview({ $, icon, note }) {
       nativeImage(item);
       return;
     }
-    const player = current = { request: new AbortController(), frame: 0 };
+    const player = (current = { request: new AbortController(), frame: 0 });
     const fallback = () => {
       if (current !== player) return;
       stop();
@@ -102,7 +105,7 @@ function createPreview({ $, icon, note }) {
       const data = await response.arrayBuffer();
       if (current !== player) return;
       const type = /\.gif$/i.test(item.id) ? 'image/gif' : 'image/png';
-      const decoder = player.decoder = new ImageDecoder({ type, data, preferAnimation: true });
+      const decoder = (player.decoder = new ImageDecoder({ type, data, preferAnimation: true }));
       await decoder.tracks.ready;
       if (current !== player) return;
       const count = decoder.tracks.selectedTrack?.frameCount;
@@ -185,7 +188,9 @@ function createPreview({ $, icon, note }) {
     stop();
   });
   return {
-    thumbnail, resetGrid, select,
+    thumbnail,
+    resetGrid,
+    select,
     setActive(value) {
       if (active === value) return;
       active = value;
@@ -193,6 +198,6 @@ function createPreview({ $, icon, note }) {
     },
     refreshGrid() {
       for (const img of nearby) syncThumbnail(img);
-    }
+    },
   };
 }

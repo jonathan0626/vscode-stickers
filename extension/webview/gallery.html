@@ -1,246 +1,590 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src @@CSP@@ data: blob:; connect-src @@CSP@@; style-src 'nonce-@@NONCE@@'; script-src 'nonce-@@NONCE@@'; base-uri 'none'; form-action 'none';">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>vscode-stickers</title>
-  <style nonce="@@NONCE@@">@@STYLE@@</style>
-</head>
-<body>
-<svg id="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="packBox" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4"/></symbol>
-  <symbol id="outPack" viewBox="0 0 24 24"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
-  <symbol id="inPack" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12l5-5m-5 5-5-5"/></symbol>
-  <symbol id="spark" viewBox="0 0 24 24"><path d="M11 1.8C10 8 9 10 2 11c7 1 8 3 9 9.4C12 14 13.5 12 20 11 13.5 10 12 8 11 1.8Z" fill="currentColor" stroke="none"/><path d="M19 2v5m-2.5-2.5h5M19 16v6m-3-3h6"/></symbol>
-  <symbol id="leftCorner" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M6 13h4v4H6z" fill="currentColor"/></symbol>
-  <symbol id="corner" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M14 13h4v4h-4z" fill="currentColor"/></symbol>
-  <symbol id="center" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
-  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.6"/></symbol>
-  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.4 19 12 7 19.6Z" fill="currentColor"/></symbol>
-  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
-  <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
-  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></symbol>
-  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
-  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></symbol>
-<symbol id="folderIcon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2.4 3H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 11h18"/></symbol>
-  <symbol id="addIcon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
-  <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h7m5 0h4M4 17h3m5 0h8"/><circle cx="13.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
-  <symbol id="paint" viewBox="0 0 24 24"><path d="M21 10c.5 3-2 4-4.3 4h-1.4c-2.2 0-3 1.8-2 3.5C15 20 13.5 21 11 21A9 9 0 0 1 3 12C3 1 19 0 21 10Z"/><circle cx="7.5" cy="12" r=".8"/><circle cx="10.5" cy="7.5" r=".8"/><circle cx="16" cy="8.5" r=".8"/></symbol>
-  <symbol id="gridIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
-  <symbol id="wave" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="currentColor" stroke="none"/><path d="M5 23Q10 23 14 17C21 7 31 11 32 19Q23 14 21 23T33 27Q27 35 14 31Q7 29 5 23" fill="var(--wave)" stroke="none"/><path d="m11 7 1.3 3L15 11l-2.7 1.1-1.3 3L10 12l-3-1 3-1z" fill="var(--sun)" stroke="none"/></symbol>
-</svg>
-<main>
-  <header>
-    <div class="brand"><svg><use href="#wave"/></svg><h1>vscode-stickers</h1></div>
-    <div class="actions">
-      <button id="folder" class="outline" title="開啟本機貼圖資料夾" aria-label="開啟貼圖資料夾"><svg><use href="#folderIcon"/></svg><span>貼圖資料夾</span></button>
-      <button id="import" class="primary"><svg><use href="#addIcon"/></svg>匯入貼圖</button>
-    </div>
-  </header>
-  <nav id="pages" aria-label="外觀設定">
-    <button data-page="gallery" aria-pressed="true"><svg><use href="#gridIcon"/></svg>貼圖圖庫</button>
-    <button data-page="palette" aria-pressed="false"><svg><use href="#paint"/></svg>調色盤</button>
-    <button data-page="folders" aria-pressed="false"><svg><use href="#folderIcon"/></svg>資料夾圖示</button>
-    <button data-page="share" aria-pressed="false"><svg><use href="#packBox"/></svg>主題分享</button>
-  </nav>
-  <div id="galleryPage">
-  <div id="warning" role="status" hidden></div>
-  <div class="content">
-    <section aria-label="瀏覽貼圖" class="catalog">
-      <div class="filters">
-        <div id="filters" role="group" aria-label="篩選貼圖">
-          <button data-filter="all">全部 <small></small></button><button data-filter="mine">我的 <small></small></button>
-          <button data-filter="motion">動態 <small></small></button><button data-filter="still">靜態 <small></small></button>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src @@CSP@@ data: blob:; connect-src @@CSP@@; style-src 'nonce-@@NONCE@@'; script-src 'nonce-@@NONCE@@'; base-uri 'none'; form-action 'none';"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>vscode-stickers</title>
+    <style nonce="@@NONCE@@">
+      @@STYLE@@
+    </style>
+  </head>
+  <body>
+    <svg id="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="packBox" viewBox="0 0 24 24">
+        <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4" />
+      </symbol>
+      <symbol id="outPack" viewBox="0 0 24 24">
+        <path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M12 15V3m-5 5 5-5 5 5" />
+      </symbol>
+      <symbol id="inPack" viewBox="0 0 24 24">
+        <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12l5-5m-5 5-5-5" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          d="M11 1.8C10 8 9 10 2 11c7 1 8 3 9 9.4C12 14 13.5 12 20 11 13.5 10 12 8 11 1.8Z"
+          fill="currentColor"
+          stroke="none"
+        />
+        <path d="M19 2v5m-2.5-2.5h5M19 16v6m-3-3h6" />
+      </symbol>
+      <symbol id="leftCorner" viewBox="0 0 24 24">
+        <rect x="2.5" y="4" width="19" height="16" rx="3" />
+        <path d="M6 13h4v4H6z" fill="currentColor" />
+      </symbol>
+      <symbol id="corner" viewBox="0 0 24 24">
+        <rect x="2.5" y="4" width="19" height="16" rx="3" />
+        <path d="M14 13h4v4h-4z" fill="currentColor" />
+      </symbol>
+      <symbol id="center" viewBox="0 0 24 24">
+        <rect x="2.5" y="4" width="19" height="16" rx="3" />
+        <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.6" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M7 4.4 19 12 7 19.6Z" fill="currentColor" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5" /></symbol>
+      <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" /></symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="m15 15 5.5 5.5" />
+      </symbol>
+      <symbol id="sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z" />
+      </symbol>
+      <symbol id="folderIcon" viewBox="0 0 24 24">
+        <path d="M3 7a2 2 0 0 1 2-2h5l2.4 3H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        <path d="M3 11h18" />
+      </symbol>
+      <symbol id="addIcon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M4 7h7m5 0h4M4 17h3m5 0h8" />
+        <circle cx="13.5" cy="7" r="2.5" />
+        <circle cx="9.5" cy="17" r="2.5" />
+      </symbol>
+      <symbol id="paint" viewBox="0 0 24 24">
+        <path
+          d="M21 10c.5 3-2 4-4.3 4h-1.4c-2.2 0-3 1.8-2 3.5C15 20 13.5 21 11 21A9 9 0 0 1 3 12C3 1 19 0 21 10Z"
+        />
+        <circle cx="7.5" cy="12" r=".8" />
+        <circle cx="10.5" cy="7.5" r=".8" />
+        <circle cx="16" cy="8.5" r=".8" />
+      </symbol>
+      <symbol id="gridIcon" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="wave" viewBox="0 0 40 40">
+        <rect width="40" height="40" rx="13" fill="currentColor" stroke="none" />
+        <path
+          d="M5 23Q10 23 14 17C21 7 31 11 32 19Q23 14 21 23T33 27Q27 35 14 31Q7 29 5 23"
+          fill="var(--wave)"
+          stroke="none"
+        />
+        <path d="m11 7 1.3 3L15 11l-2.7 1.1-1.3 3L10 12l-3-1 3-1z" fill="var(--sun)" stroke="none" />
+      </symbol>
+    </svg>
+    <main>
+      <header>
+        <div class="brand">
+          <svg aria-hidden="true"><use href="#wave" /></svg>
+          <h1>vscode-stickers</h1>
         </div>
-        <button id="refresh" class="square" aria-label="重新整理" title="重新整理"><svg><use href="#again"/></svg></button>
-      </div>
-      <label class="search" hidden><svg><use href="#search"/></svg><input id="query" type="search" autocomplete="off" placeholder="搜尋檔名" aria-label="搜尋檔名"></label>
-      <div class="grid" id="grid"></div>
-      <div class="hint" id="none" hidden>找不到符合的貼圖。<button id="reset">顯示全部</button></div>
-      <div class="hint" id="skips" hidden></div>
-      <div class="controls">
-        <div class="section-head"><h2>外觀</h2><button id="settings" class="plain"><svg><use href="#gear"/></svg>進階設定</button></div>
-        <div class="step"><span>配色</span><div class="seg" id="theme" role="group" aria-label="切換配色">
-          <button data-value="restore">原配色</button><button data-value="light"><i class="dot day"></i>晴空</button><button data-value="dark"><i class="dot night"></i>夜空</button>
-        </div></div>
-        <div class="step"><span>檔案圖示</span><div class="seg" id="icons" role="group" aria-label="檔案圖示">
-          <button data-value="restore">原圖示</button><button data-value="folders">資料夾</button><button data-value="all">全部</button><button data-value="custom" hidden>自訂</button>
-        </div></div>
-      </div>
-      <div class="foot"><svg><use href="#folderIcon"/></svg><span>貼圖只存在這台電腦。支援 PNG、JPG、GIF 與 APNG，每張最多 8 MiB。</span></div>
-    </section>
-    <aside aria-label="預覽與套用">
-      <div class="preview">
-        <div class="seg" id="positions" role="group" aria-label="套用位置">
-          <button data-pos="left" title="Explorer 檔案清單底部"><svg><use href="#folderIcon"/></svg>檔案區</button>
-          <button data-pos="center" title="空白畫面中央" aria-label="空白畫面中央"><svg><use href="#center"/></svg>中央</button>
-          <button data-pos="corner" title="編輯區右下角"><svg><use href="#corner"/></svg>右下角</button>
+        <div class="actions">
+          <button id="folder" class="outline" title="開啟本機貼圖資料夾" aria-label="開啟貼圖資料夾">
+            <svg><use href="#folderIcon" /></svg><span>貼圖資料夾</span>
+          </button>
+          <button id="import" class="primary">
+            <svg><use href="#addIcon" /></svg>匯入貼圖
+          </button>
         </div>
-        <div id="stage" data-sky="night">
-          <div id="large"></div>
-          <div class="toolbar">
-            <button id="pauseBtn" aria-label="暫停預覽" title="暫停預覽" hidden><svg><use href="#pause"/></svg></button>
-            <button id="replay" aria-label="重播預覽" title="重播預覽" hidden><svg><use href="#again"/></svg></button>
-            <button id="switchBg" aria-label="切換預覽底色" title="切換預覽底色"><svg><use href="#sun"/></svg></button>
-          </div>
-        </div>
-        <div class="details">
-          <h2 id="name"></h2>
-          <div id="meta"></div>
-          <div id="leftSliders" hidden>
-            <div class="whereHint" id="whereHint"><strong>Explorer 底部</strong>固定在檔案清單下方。切到其他側欄時暫時隱藏。</div>
-            <label>大小<input type="range" min="72" max="320" id="leftSize"><output id="leftSizeLabel" for="leftSize"></output></label>
-            <label>不透明度<input type="range" min="10" max="100" id="leftOpacity"><output id="leftOpacityLabel" for="leftOpacity"></output></label>
-            <label class="dim"><input type="checkbox" id="leftDimOnHover">滑鼠移到貼圖上時變淡</label>
-          </div>
-          <div id="sliders">
-            <label>大小<input type="range" min="72" max="320" id="cornerSize"><output id="sizeLabel" for="cornerSize"></output></label>
-            <label>不透明度<input type="range" min="10" max="100" step="1" id="cornerOpacity"><output id="opacityLabel" for="cornerOpacity"></output></label>
-            <label class="dim"><input type="checkbox" id="dimOnHover">滑鼠移到貼圖上時變淡</label>
-          </div>
-          <div id="centerSliders" hidden><label>中央大小<input type="range" min="100" max="256" id="emptyEditorSize"><output id="centerLabel" for="emptyEditorSize"></output></label></div>
-          <div id="centerTip" class="hint" hidden>請先選晴空或夜空配色，關閉全部分頁後可看到中央貼圖。</div>
-          <button id="apply" class="primary"></button>
-          <button id="hide" class="plain"></button>
-        </div>
-      </div>
-      <div id="notice" role="status" aria-live="polite"></div>
-    </aside>
-  </div>
-  </div>
-  <section id="palettePage" class="design" hidden aria-label="調色盤">
-    <div class="designHead"><div><h2>主題配色</h2><p>選擇色票或輸入 HEX 色碼。</p></div>
-      <div id="modes" class="seg" role="group" aria-label="選擇配色模式">
-        <button data-mode="light"><svg><use href="#sun"/></svg>晴空</button>
-        <button data-mode="dark"><svg><use href="#moon"/></svg>夜空</button>
-      </div>
-    </div>
-    <div id="presets" role="group" aria-label="配色範本"></div>
-    <div class="designGrid">
-      <div class="surface previewCol">
-        <div class="sectionTitle"><h3>即時預覽</h3><small id="contrast"></small></div>
-        <div id="editorMock" role="img" aria-label="編輯器與檔案總管配色預覽">
-          <div class="mockTitle"><i></i><i></i><i></i><span>ocean.py</span></div>
-          <div class="mockMain">
-            <div class="mockActivity"><svg><use href="#folderIcon"/></svg><svg><use href="#search"/></svg><svg><use href="#gear"/></svg></div>
-            <div class="mockSide"><b>EXPLORER</b><div id="mockDirs"></div></div>
-            <div class="mockEdit"><div class="mockTab">ocean.py　×</div>
-              <div class="sampleCode">
-                <div><em>1</em><b class="tok-comment"># 今天也要加油</b></div>
-                <div><em>2</em><b class="tok-keyword">def</b> <b class="tok-func">hello</b>(<b class="tok-type">name</b>):</div>
-                <div><em>3</em>　 <b class="tok-keyword">return</b> <b class="tok-string">"Hi, "</b> + name</div>
-                <div><em>4</em></div>
-                <div><em>5</em>stars = <b class="tok-number">8</b></div>
-                <div><em>6</em><mark><b class="tok-func">hello</b>(<b class="tok-string">"Sky"</b>)</mark><i></i></div>
+      </header>
+      <nav id="pages" aria-label="外觀設定">
+        <button data-page="gallery" aria-pressed="true">
+          <svg><use href="#gridIcon" /></svg>貼圖配置
+        </button>
+        <button data-page="palette" aria-pressed="false">
+          <svg><use href="#paint" /></svg>調色盤
+        </button>
+        <button data-page="folders" aria-pressed="false">
+          <svg><use href="#folderIcon" /></svg>資料夾圖示
+        </button>
+        <button data-page="share" aria-pressed="false">
+          <svg><use href="#packBox" /></svg>主題分享
+        </button>
+      </nav>
+      <div id="galleryPage">
+        <div id="warning" role="status" hidden></div>
+        <div class="content">
+          <section aria-label="瀏覽貼圖" class="catalog">
+            <div class="collection">
+              <div class="section-head">
+                <h2>貼圖庫 <small id="total"></small></h2>
+                <label class="search"
+                  ><svg><use href="#search" /></svg
+                  ><input
+                    id="query"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="搜尋貼圖"
+                    aria-label="搜尋貼圖"
+                /></label>
               </div>
-              <img id="previewPet" alt="">
+              <div class="filters">
+                <div id="filters" role="group" aria-label="篩選貼圖">
+                  <button data-filter="all">全部 <small></small></button
+                  ><button data-filter="mine">我的 <small></small></button>
+                  <button data-filter="motion">動態 <small></small></button
+                  ><button data-filter="still">靜態 <small></small></button>
+                </div>
+                <button id="refresh" class="square" aria-label="重新整理" title="重新整理">
+                  <svg><use href="#again" /></svg>
+                </button>
+              </div>
+              <div class="grid" id="grid"></div>
+              <div class="hint" id="none" hidden>
+                <span id="noResults">找不到符合的貼圖。</span><button id="reset">顯示全部</button>
+              </div>
+              <div class="hint" id="skips" hidden></div>
+            </div>
+            <div class="controls">
+              <div class="section-head">
+                <h2>外觀</h2>
+                <button id="settings" class="plain">
+                  <svg><use href="#gear" /></svg>進階設定
+                </button>
+              </div>
+              <div class="step">
+                <span>配色</span>
+                <div class="seg" id="theme" role="group" aria-label="切換配色">
+                  <button data-value="restore">原配色</button
+                  ><button data-value="light"><i class="dot day"></i>晴空</button
+                  ><button data-value="dark"><i class="dot night"></i>夜空</button>
+                </div>
+              </div>
+              <div class="step">
+                <span>檔案圖示</span>
+                <div class="seg" id="icons" role="group" aria-label="檔案圖示">
+                  <button data-value="restore">原圖示</button><button data-value="folders">資料夾</button
+                  ><button data-value="all">全部</button><button data-value="custom" hidden>自訂</button>
+                </div>
+              </div>
+            </div>
+            <div class="foot">
+              <svg><use href="#folderIcon" /></svg
+              ><span>圖庫儲存在本機。支援 PNG、JPG、GIF、APNG，每張上限 8 MiB。</span>
+            </div>
+          </section>
+          <aside aria-label="預覽與套用">
+            <div class="preview">
+              <div class="section-head">
+                <h2>位置預覽</h2>
+                <button id="focusMode" class="plain" aria-pressed="false">單圖預覽</button>
+              </div>
+              <div class="seg" id="positions" role="group" aria-label="套用位置">
+                <button data-pos="left" title="Explorer 檔案清單底部">
+                  <svg><use href="#folderIcon" /></svg>檔案區
+                </button>
+                <button data-pos="center" title="空白畫面中央" aria-label="空白畫面中央">
+                  <svg><use href="#center" /></svg>中央
+                </button>
+                <button data-pos="corner" title="編輯區右下角">
+                  <svg><use href="#corner" /></svg>右下角
+                </button>
+              </div>
+              <div id="stage" data-sky="night">
+                <div id="scene" aria-hidden="true">
+                  <div class="windowBar"><i></i><i></i><i></i><span>studio.ts</span></div>
+                  <div class="explorer">
+                    <b>EXPLORER</b><span>⌄　src</span><span>›　 assets</span><span>›　 tests</span>
+                  </div>
+                  <div class="editorLines">
+                    <code>1　<em>const</em> sky = <b>'blue'</b></code>
+                    <code>2　<em>let</em> stars = <strong>128</strong></code>
+                    <code>3　</code>
+                    <code>4　<em>export</em> { sky }</code>
+                  </div>
+                </div>
+                <div id="large"></div>
+                <div class="toolbar">
+                  <button id="pauseBtn" aria-label="暫停預覽" title="暫停預覽" hidden>
+                    <svg><use href="#pause" /></svg>
+                  </button>
+                  <button id="replay" aria-label="重播預覽" title="重播預覽" hidden>
+                    <svg><use href="#again" /></svg>
+                  </button>
+                  <button id="switchBg" aria-label="切換預覽底色" title="切換預覽底色">
+                    <svg><use href="#sun" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="details">
+                <h2 id="name" aria-live="polite"></h2>
+                <div id="meta"></div>
+                <div id="leftSliders" hidden>
+                  <div class="whereHint" id="whereHint">
+                    貼圖固定在 Explorer 底部，切換側欄時會隱藏。
+                  </div>
+                  <label
+                    >大小<input type="range" min="72" max="320" id="leftSize" /><output
+                      id="leftSizeLabel"
+                      for="leftSize"
+                    ></output
+                  ></label>
+                  <label
+                    >不透明度<input type="range" min="10" max="100" id="leftOpacity" /><output
+                      id="leftOpacityLabel"
+                      for="leftOpacity"
+                    ></output
+                  ></label>
+                  <label class="dim"
+                    ><input type="checkbox" id="leftDimOnHover" />滑鼠移到貼圖上時變淡</label
+                  >
+                </div>
+                <div id="sliders">
+                  <label
+                    >大小<input type="range" min="72" max="320" id="cornerSize" /><output
+                      id="sizeLabel"
+                      for="cornerSize"
+                    ></output
+                  ></label>
+                  <label
+                    >不透明度<input type="range" min="10" max="100" step="1" id="cornerOpacity" /><output
+                      id="opacityLabel"
+                      for="cornerOpacity"
+                    ></output
+                  ></label>
+                  <label class="dim"
+                    ><input type="checkbox" id="dimOnHover" />滑鼠移到貼圖上時變淡</label
+                  >
+                </div>
+                <div id="centerSliders" hidden>
+                  <label
+                    >中央大小<input type="range" min="100" max="256" id="emptyEditorSize" /><output
+                      id="centerLabel"
+                      for="emptyEditorSize"
+                    ></output
+                  ></label>
+                </div>
+                <div id="centerTip" class="hint" hidden>
+                  請先選晴空或夜空配色，關閉全部分頁後可看到中央貼圖。
+                </div>
+                <button id="apply" class="primary"></button>
+                <button id="hide" class="plain"></button>
+              </div>
+            </div>
+            <div id="notice" role="status" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+      <section id="palettePage" class="design" hidden aria-label="調色盤">
+        <div class="designHead">
+          <div>
+            <h2>主題配色</h2>
+            <p>選擇色票或輸入 HEX 色碼。</p>
+          </div>
+          <div id="modes" class="seg" role="group" aria-label="選擇配色模式">
+            <button data-mode="light">
+              <svg><use href="#sun" /></svg>晴空
+            </button>
+            <button data-mode="dark">
+              <svg><use href="#moon" /></svg>夜空
+            </button>
+          </div>
+        </div>
+        <div id="presets" role="group" aria-label="配色範本"></div>
+        <div class="designGrid">
+          <div class="surface previewCol">
+            <div class="sectionTitle">
+              <h3>即時預覽</h3>
+              <small id="contrast"></small>
+            </div>
+            <div id="editorMock" role="img" aria-label="編輯器與檔案總管配色預覽">
+              <div class="mockTitle"><i></i><i></i><i></i><span>ocean.py</span></div>
+              <div class="mockMain">
+                <div class="mockActivity">
+                  <svg><use href="#folderIcon" /></svg><svg><use href="#search" /></svg
+                  ><svg><use href="#gear" /></svg>
+                </div>
+                <div class="mockSide">
+                  <b>EXPLORER</b>
+                  <div id="mockDirs"></div>
+                </div>
+                <div class="mockEdit">
+                  <div class="mockTab">ocean.py　×</div>
+                  <div class="sampleCode">
+                    <div><em>1</em><b class="tok-comment"># 今天也要加油</b></div>
+                    <div>
+                      <em>2</em><b class="tok-keyword">def</b> <b class="tok-func">hello</b>(<b
+                        class="tok-type"
+                        >name</b
+                      >):
+                    </div>
+                    <div>
+                      <em>3</em>　 <b class="tok-keyword">return</b> <b class="tok-string">"Hi, "</b> +
+                      name
+                    </div>
+                    <div><em>4</em></div>
+                    <div><em>5</em>stars = <b class="tok-number">8</b></div>
+                    <div>
+                      <em>6</em
+                      ><mark><b class="tok-func">hello</b>(<b class="tok-string">"Sky"</b>)</mark><i></i>
+                    </div>
+                  </div>
+                  <img id="previewPet" alt="" />
+                </div>
+              </div>
+              <div class="mockTerminal">
+                <small>TERMINAL</small>
+                <div>› python ocean.py</div>
+              </div>
+              <div class="mockBottom">main <span>Ln 6, Col 12　 UTF-8　 Python</span></div>
+            </div>
+            <div id="colorBar" aria-label="目前配色"></div>
+            <div class="submitRow">
+              <button id="paletteReset" class="outline">還原此模式</button
+              ><button id="paletteApply" class="primary">套用配色</button>
+            </div>
+            <div id="paletteStatus" class="feedback" role="status"></div>
+          </div>
+          <div class="surface paletteEdit">
+            <div class="sectionTitle">
+              <h3 id="currentPart">編輯區</h3>
+              <div class="hexRow">
+                <input type="color" id="colorWell" aria-label="開啟系統選色器" /><input
+                  type="text"
+                  id="hex"
+                  spellcheck="false"
+                  maxlength="7"
+                  autocomplete="off"
+                  aria-label="HEX 色碼"
+                />
+              </div>
+            </div>
+            <div id="sv" tabindex="0" role="group" aria-label="拖曳或用方向鍵調整飽和度與亮度">
+              <span id="cursorDot"></span>
+            </div>
+            <input type="range" id="hue" min="0" max="359" value="208" aria-label="色相" />
+            <div class="seg" id="colorGroup">
+              <button data-group="interface">介面</button><button data-group="syntax">程式碼</button>
+            </div>
+            <div id="colorFields"></div>
+            <button id="discard" class="plain">
+              <svg><use href="#again" /></svg>取消未套用的調整
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="foldersPage" class="design" hidden aria-label="資料夾圖示">
+        <div class="designHead">
+          <div>
+            <h2>自訂資料夾圖示</h2>
+            <p>選擇套用範圍，再替收合與展開挑選圖片。</p>
+          </div>
+          <button id="addRule" class="outline">
+            <svg><use href="#addIcon" /></svg>新增規則
+          </button>
+        </div>
+        <div class="folderGrid">
+          <div class="surface ruleBox">
+            <div class="sectionTitle">
+              <h3>套用範圍</h3>
+              <small id="ruleCount"></small>
+            </div>
+            <div class="seg" id="scopePick">
+              <button data-scope="all">所有資料夾</button><button data-scope="name">指定名稱</button>
+            </div>
+            <label id="ruleLabel" class="textBox" hidden
+              >資料夾名稱<input
+                type="text"
+                maxlength="100"
+                id="ruleName"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="例如 src 或 docs"
+            /></label>
+            <p id="scopeTip" class="tip"></p>
+            <div class="sectionTitle"><h3>一般檔案</h3></div>
+            <div class="seg" id="basePick">
+              <button data-base="folders">只換資料夾</button
+              ><button data-base="all">檔案也用鯨魚</button>
+            </div>
+            <div class="sectionTitle slotsHead">
+              <h3>圖示預覽</h3>
+              <label><input type="checkbox" id="same" checked />用同一張</label>
+            </div>
+            <div class="slotBox">
+              <button class="slot" data-slot="closed">
+                <img alt="" id="closedArt" /><span>收合</span>
+              </button>
+              <button class="slot" data-slot="open"><img alt="" id="openArt" /><span>展開</span></button>
+            </div>
+            <div id="realSize">
+              <div>› <img id="smallClosed" alt="" /><span>src</span></div>
+              <div>⌄ <img id="smallOpen" alt="" /><span>src</span></div>
+            </div>
+            <button class="primary" id="saveRule">套用圖示</button>
+            <div id="folderStatus" class="feedback" role="status"></div>
+          </div>
+          <div>
+            <div class="surface libraryBox">
+              <div class="sectionTitle">
+                <h3 id="slotTitle">選擇收合圖示</h3>
+                <button id="uploadIcon" class="primary">
+                  <svg><use href="#addIcon" /></svg>上傳圖示
+                </button>
+              </div>
+              <p class="tip">可從「我的」挑選已匯入的靜態貼圖，或加入自己的透明方圖。</p>
+              <div class="iconTools">
+                <div class="seg" id="sourcePick">
+                  <button data-source="stock">內建</button><button data-source="mine">我的</button>
+                </div>
+                <label class="search"
+                  ><svg><use href="#search" /></svg
+                  ><input
+                    id="searchIcon"
+                    type="search"
+                    placeholder="搜尋圖片"
+                    aria-label="搜尋資料夾圖示"
+                /></label>
+              </div>
+              <div id="folderChoices"></div>
+              <button id="chooseLocal" type="button">
+                <svg><use href="#addIcon" /></svg
+                ><span>從電腦選擇圖片<small>靜態 PNG、JPG　·　每張最多 8 MiB</small></span>
+              </button>
+              <p id="folderEmpty" class="tip" hidden>沒有符合的圖片。可以上傳一張，或改用內建鯨魚。</p>
+            </div>
+            <div class="surface savedRules">
+              <div class="sectionTitle">
+                <h3>已儲存的規則</h3>
+                <button id="disableArt" class="plain">切回內建圖示</button>
+              </div>
+              <div id="ruleList"></div>
             </div>
           </div>
-          <div class="mockTerminal"><small>TERMINAL</small><div>› python ocean.py</div></div>
-          <div class="mockBottom">main <span>Ln 6, Col 12　 UTF-8　 Python</span></div>
         </div>
-        <div id="colorBar" aria-label="目前配色"></div>
-        <div class="submitRow"><button id="paletteReset" class="outline">還原此模式</button><button id="paletteApply" class="primary">套用配色</button></div>
-        <div id="paletteStatus" class="feedback" role="status"></div>
-      </div>
-      <div class="surface paletteEdit">
-        <div class="sectionTitle"><h3 id="currentPart">編輯區</h3><div class="hexRow"><input type="color" id="colorWell" aria-label="開啟系統選色器"><input type="text" id="hex" spellcheck="false" maxlength="7" autocomplete="off" aria-label="HEX 色碼"></div></div>
-        <div id="sv" tabindex="0" role="group" aria-label="拖曳或用方向鍵調整飽和度與亮度"><span id="cursorDot"></span></div>
-        <input type="range" id="hue" min="0" max="359" value="208" aria-label="色相">
-        <div class="seg" id="colorGroup"><button data-group="interface">介面</button><button data-group="syntax">程式碼</button></div>
-        <div id="colorFields"></div>
-        <button id="discard" class="plain"><svg><use href="#again"/></svg>取消未套用的調整</button>
-      </div>
-    </div>
-  </section>
-  <section id="foldersPage" class="design" hidden aria-label="資料夾圖示">
-    <div class="designHead"><div><h2>自訂資料夾圖示</h2><p>選擇套用範圍，再替收合與展開挑選圖片。</p></div><button id="addRule" class="outline"><svg><use href="#addIcon"/></svg>新增規則</button></div>
-    <div class="folderGrid">
-      <div class="surface ruleBox">
-        <div class="sectionTitle"><h3>套用範圍</h3><small id="ruleCount"></small></div>
-        <div class="seg" id="scopePick"><button data-scope="all">所有資料夾</button><button data-scope="name">指定名稱</button></div>
-        <label id="ruleLabel" class="textBox" hidden>資料夾名稱<input type="text" maxlength="100" id="ruleName" autocomplete="off" spellcheck="false" placeholder="例如 src 或 docs"></label>
-        <p id="scopeTip" class="tip"></p>
-        <div class="sectionTitle"><h3>一般檔案</h3></div>
-        <div class="seg" id="basePick"><button data-base="folders">只換資料夾</button><button data-base="all">檔案也用鯨魚</button></div>
-        <div class="sectionTitle slotsHead"><h3>圖示預覽</h3><label><input type="checkbox" id="same" checked>用同一張</label></div>
-        <div class="slotBox">
-          <button class="slot" data-slot="closed"><img alt="" id="closedArt"><span>收合</span></button>
-          <button class="slot" data-slot="open"><img alt="" id="openArt"><span>展開</span></button>
-        </div>
-        <div id="realSize"><div>› <img id="smallClosed" alt=""><span>src</span></div><div>⌄ <img id="smallOpen" alt=""><span>src</span></div></div>
-        <button class="primary" id="saveRule">套用圖示</button>
-        <div id="folderStatus" class="feedback" role="status"></div>
-      </div>
-      <div>
-        <div class="surface libraryBox">
-          <div class="sectionTitle"><h3 id="slotTitle">選擇收合圖示</h3><button id="uploadIcon" class="primary"><svg><use href="#addIcon"/></svg>上傳圖示</button></div>
-          <p class="tip">可從「我的」挑選已匯入的靜態貼圖，或加入自己的透明方圖。</p>
-          <div class="iconTools"><div class="seg" id="sourcePick"><button data-source="stock">內建</button><button data-source="mine">我的</button></div>
-            <label class="search"><svg><use href="#search"/></svg><input id="searchIcon" type="search" placeholder="搜尋圖片" aria-label="搜尋資料夾圖示"></label></div>
-          <div id="folderChoices"></div>
-          <button id="chooseLocal" type="button"><svg><use href="#addIcon"/></svg><span>從電腦選擇圖片<small>靜態 PNG、JPG　·　每張最多 8 MiB</small></span></button>
-          <p id="folderEmpty" class="tip" hidden>沒有符合的圖片。可以上傳一張，或改用內建鯨魚。</p>
-        </div>
-        <div class="surface savedRules">
-          <div class="sectionTitle"><h3>已儲存的規則</h3><button id="disableArt" class="plain">切回內建圖示</button></div>
-          <div id="ruleList"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-<section id="sharePage" class="design" hidden aria-label="主題分享">
-    <div class="designHead"><div><h2>主題分享</h2><p>用 .skytheme 檔案匯入或匯出配色、圖示與貼圖。</p></div>
-      <div class="seg" id="packMode" role="group" aria-label="主題檔操作">
-        <button data-transfer="save"><svg><use href="#outPack"/></svg>匯出主題</button>
-        <button data-transfer="read"><svg><use href="#inPack"/></svg>匯入主題</button>
-      </div>
-    </div>
-    <div class="bundleLayout">
-      <div class="surface bundleCard">
-        <div class="sectionTitle"><h3 id="packTitle"></h3><small id="packInfo"></small></div>
-        <div id="themeCover" role="img" aria-label="主題色彩與貼圖預覽">
-          <div class="coverTop"><i></i><i></i><i></i><span id="coverMode"></span></div>
-          <div class="coverWindow"><div class="coverBar"><svg><use href="#folderIcon"/></svg><svg><use href="#search"/></svg><svg><use href="#gear"/></svg></div>
-            <div class="coverDirs"><b>EXPLORER</b><div id="sampleFolders"></div><div id="coverDock"><img id="sidebarPic" alt=""></div><div id="coverOutline">›　Outline</div><div id="coverTime">›　Timeline</div></div>
-            <div class="coverEditor"><img id="coverCenter" alt=""><img id="coverLeft" alt=""><img id="coverCorner" alt=""><svg id="coverEmblem"><use href="#packBox"/></svg></div>
+      </section>
+      <section id="sharePage" class="design" hidden aria-label="主題分享">
+        <div class="designHead">
+          <div>
+            <h2>主題分享</h2>
+            <p>用 .skytheme 檔案匯入或匯出配色、圖示與貼圖。</p>
           </div>
-          <div class="coverFoot"><span>main</span><span>UTF-8　　Python</span></div>
+          <div class="seg" id="packMode" role="group" aria-label="主題檔操作">
+            <button data-transfer="save">
+              <svg><use href="#outPack" /></svg>匯出主題
+            </button>
+            <button data-transfer="read">
+              <svg><use href="#inPack" /></svg>匯入主題
+            </button>
+          </div>
         </div>
-        <div id="swatches"></div>
-        <div class="coverStats" id="coverStats"></div>
-        <details id="seeFiles"><summary>查看圖示規則和貼圖名稱</summary><div id="fileList"></div></details>
-      </div>
-      <div class="surface shareOptions">
-        <div id="exportForm">
-          <label for="packName">主題名稱</label><input id="packName" maxlength="56" type="text" spellcheck="false" autocomplete="off" value="我的主題">
+        <div class="bundleLayout">
+          <div class="surface bundleCard">
+            <div class="sectionTitle">
+              <h3 id="packTitle"></h3>
+              <small id="packInfo"></small>
+            </div>
+            <div id="themeCover" role="img" aria-label="主題色彩與貼圖預覽">
+              <div class="coverTop"><i></i><i></i><i></i><span id="coverMode"></span></div>
+              <div class="coverWindow">
+                <div class="coverBar">
+                  <svg><use href="#folderIcon" /></svg><svg><use href="#search" /></svg
+                  ><svg><use href="#gear" /></svg>
+                </div>
+                <div class="coverDirs">
+                  <b>EXPLORER</b>
+                  <div id="sampleFolders"></div>
+                  <div id="coverDock"><img id="sidebarPic" alt="" /></div>
+                  <div id="coverOutline">›　Outline</div>
+                  <div id="coverTime">›　Timeline</div>
+                </div>
+                <div class="coverEditor">
+                  <img id="coverCenter" alt="" /><img id="coverLeft" alt="" /><img
+                    id="coverCorner"
+                    alt=""
+                  /><svg id="coverEmblem"><use href="#packBox" /></svg>
+                </div>
+              </div>
+              <div class="coverFoot"><span>main</span><span>UTF-8　　Python</span></div>
+            </div>
+            <div id="swatches"></div>
+            <div class="coverStats" id="coverStats"></div>
+            <details id="seeFiles">
+              <summary>查看圖示規則和貼圖名稱</summary>
+              <div id="fileList"></div>
+            </details>
+          </div>
+          <div class="surface shareOptions">
+            <div id="exportForm">
+              <label for="packName">主題名稱</label
+              ><input
+                id="packName"
+                maxlength="56"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                value="我的主題"
+              />
+            </div>
+            <div id="inputPicker" hidden>
+              <button id="openPack" class="outline">
+                <svg><use href="#folderIcon" /></svg><span>選擇 .skytheme 檔案</span>
+              </button>
+              <p id="importTip">選檔後可預覽內容，再勾選要匯入的項目。</p>
+            </div>
+            <fieldset id="packOptions">
+              <legend id="chooseParts">選擇匯出內容</legend>
+              <label
+                ><input type="checkbox" data-part-key="palette" checked /><span
+                  >深淺配色<small id="palHint"></small></span
+                ><svg><use href="#paint" /></svg
+              ></label>
+              <label
+                ><input type="checkbox" data-part-key="folders" checked /><span
+                  >資料夾圖示<small id="dirHint"></small></span
+                ><svg><use href="#folderIcon" /></svg
+              ></label>
+              <label
+                ><input type="checkbox" data-part-key="stickers" checked /><span
+                  >貼圖與顯示設定<small id="stickHint"></small></span
+                ><svg><use href="#gridIcon" /></svg
+              ></label>
+              <div id="scopeWrap">
+                <label for="packScope">貼圖範圍</label
+                ><select id="packScope">
+                  <option value="active">目前選用的貼圖</option>
+                  <option value="mine">目前選用 ＋ 我的貼圖</option>
+                  <option value="all">整個圖庫</option>
+                </select>
+              </div>
+            </fieldset>
+            <p id="packPrivacy"></p>
+            <button class="primary" id="doPack"></button>
+            <div id="shareNote" role="status" aria-live="polite"></div>
+            <button id="undoPack" class="plain" hidden>
+              <svg><use href="#again" /></svg>復原上次匯入
+            </button>
+          </div>
         </div>
-        <div id="inputPicker" hidden>
-          <button id="openPack" class="outline"><svg><use href="#folderIcon"/></svg><span>選擇 .skytheme 檔案</span></button>
-          <p id="importTip">選檔後可預覽內容，再勾選要匯入的項目。</p>
-        </div>
-        <fieldset id="packOptions">
-          <legend id="chooseParts">選擇匯出內容</legend>
-          <label><input type="checkbox" data-part-key="palette" checked><span>深淺配色<small id="palHint"></small></span><svg><use href="#paint"/></svg></label>
-          <label><input type="checkbox" data-part-key="folders" checked><span>資料夾圖示<small id="dirHint"></small></span><svg><use href="#folderIcon"/></svg></label>
-          <label><input type="checkbox" data-part-key="stickers" checked><span>貼圖與顯示設定<small id="stickHint"></small></span><svg><use href="#gridIcon"/></svg></label>
-          <div id="scopeWrap"><label for="packScope">貼圖範圍</label><select id="packScope">
-            <option value="active">目前選用的貼圖</option>
-            <option value="mine">目前選用 ＋ 我的貼圖</option>
-            <option value="all">整個圖庫</option>
-          </select></div>
-        </fieldset>
-        <p id="packPrivacy"></p>
-        <button class="primary" id="doPack"></button>
-        <div id="shareNote" role="status" aria-live="polite"></div>
-        <button id="undoPack" class="plain" hidden><svg><use href="#again"/></svg>復原上次匯入</button>
-      </div>
-    </div>
-  </section>
-
-</main>
-<script nonce="@@NONCE@@" type="application/json" id="model">@@OPTIONS@@</script>
-<script nonce="@@NONCE@@">@@JS@@</script>
-</body>
+      </section>
+    </main>
+    <script nonce="@@NONCE@@" type="application/json" id="model">
+      @@OPTIONS@@
+    </script>
+    <script nonce="@@NONCE@@">
+      @@JS@@
+    </script>
+  </body>
 </html>
