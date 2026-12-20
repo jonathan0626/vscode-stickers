@@ -23,6 +23,7 @@ extension/lib/i18n.js
 extension/lib/image-info.js
 extension/lib/library.js
 extension/lib/overlay.js
+extension/lib/overlay-process.js
 extension/lib/palette.js
 extension/lib/samples.json
 extension/lib/theme-pack.js

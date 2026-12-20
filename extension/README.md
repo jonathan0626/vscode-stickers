@@ -9,6 +9,8 @@ Windows 10 or 11 x64 · VS Code desktop 1.90 or later · English and Traditional
 - For the center sticker, select the light or dark theme included with the extension and close every editor tab, including Welcome.
 - To pause all stickers or retry after a timeout, run **vscode-stickers: Pause or Resume All Stickers**. Your settings and images are preserved.
 
+If the helper stops responding, the extension pauses the stickers and stops its own helper. Switch to a smaller image if the problem recurs. The editor stays open.
+
 The extension follows the VS Code display language. Chinese locales use Traditional Chinese. Other locales use English. Run **Configure Display Language** to switch.
 
 ## Customize and share
@@ -73,6 +75,8 @@ The package includes an unsigned Windows helper. Check the SHA-256 hashes in the
 ## 看不到貼圖時
 
 定位超過 6 秒沒有回應時，浮圖會自動暫停。按 Ctrl + Shift + P，執行 **vscode-stickers: 暫停或恢復所有浮圖** 即可重試。平常也能用這個指令暫停全部貼圖，保留選圖、配色與圖示。
+
+貼圖程式失去回應或意外結束時，擴充套件會暫停貼圖，保留 VS Code 視窗。若在選用某張圖後重複發生，可先換成較小的圖片再恢復。
 
 先關閉圖庫，讓 VS Code 視窗回到前景，確認該位置已啟用。若只有中央未出現，請檢查主題和分頁。圖片更換後可以執行 **vscode-stickers: 重新整理貼圖**。
 

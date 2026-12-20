@@ -38,11 +38,14 @@ The helper tracks the foreground Code window by handle. Each sticker is an indep
 
 [LayoutReader.cs](../extension/native/LayoutReader.cs) confines UI Automation calls to one background MTA thread. The drawing thread reads immutable snapshots, rejects stale positions and never waits for a probe. If a probe takes six seconds, the helper hides its windows and exits. The extension waits for an explicit retry before starting another helper.
 
+[Overlay process management](../extension/lib/overlay-process.js) allows one helper per extension host. While stickers are active, the host sends a ping every eight seconds. The drawing thread must reply within four seconds. A stalled renderer, broken pipe or unexpected exit pauses stickers until the user retries. A retiring child has 1.8 seconds to exit before the host requests termination of that child. Its replacement waits for the exit event. While the pipe is full, the host retains only the most recent position request.
+
 ## Resource use
 
 - Activation reads the bundled image index and checks only the user files needed for the three positions. Opening the gallery, refreshing it or working with a theme file can trigger a full scan.
 - The gallery drops offscreen thumbnails and closes the preview decoder after 3.5 seconds away. It keeps at most 2 MiB of compressed data for the selected animation. Changing the selection or image revision clears that cache.
 - The native helper stops measuring the layout while hidden. After 15 seconds the host closes the helper, releasing its decoded frames and Windows resources. Returning to the editor starts it on demand.
+- Opening an editor tab hides the center layer immediately. The decoder stays available for 1.4 seconds to avoid decoding the same animation repeatedly during fast tab switches.
 
 ## Display language
 

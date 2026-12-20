@@ -65,7 +65,7 @@
   "invalidName": "Unsupported filename",
   "regularImage": "Choose a regular file up to 8 MiB",
   "copyFailed": "Could not copy file",
-  "launchFailed": "Could not start the overlay. Check that Windows can run the bundled SkyOverlay.exe.",
+  "launchFailed": "The sticker helper stopped unexpectedly. Check that Windows can run SkyOverlay.exe, then run Pause or Resume All Stickers.",
   "layoutTimeout": "The layout check timed out. Stickers are paused. Run Pause or Resume All Stickers to retry.",
   "decodeFailed": "Could not decode an image. Choose another sticker in the gallery.",
   "hex": "Enter a six-digit hex color.",
@@ -130,5 +130,7 @@
   "fileError": "{0} ({1})",
   "separator": ", ",
   "whale": "Spouting Whale",
-  "penguin": "Dancing Penguin"
+  "penguin": "Dancing Penguin",
+  "helperTimeout": "Stickers paused because the helper stopped responding. Run Pause or Resume All Stickers to retry.",
+  "renderFailed": "Stickers paused after a drawing error. Try another image and run Pause or Resume All Stickers."
 }

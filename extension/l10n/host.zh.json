@@ -65,7 +65,7 @@
   "invalidName": "不支援的檔名",
   "regularImage": "請選擇 8 MiB 內的一般檔案",
   "copyFailed": "無法複製",
-  "launchFailed": "浮圖未啟動。請確認 Windows 可以執行隨附的 SkyOverlay.exe。",
+  "launchFailed": "貼圖程式意外停止。確認 Windows 可執行 SkyOverlay.exe 後，執行「暫停或恢復所有浮圖」可重試。",
   "layoutTimeout": "等待視窗位置逾時，已暫停浮圖。執行「暫停或恢復所有浮圖」可重試。",
   "decodeFailed": "有張圖片無法解碼，請在貼圖圖庫換一張試試。",
   "hex": "請填寫完整的六位 HEX 色碼。",
@@ -130,5 +130,7 @@
   "fileError": "{0}（{1}）",
   "separator": "、",
   "whale": "噴水鯨魚",
-  "penguin": "搖擺企鵝"
+  "penguin": "搖擺企鵝",
+  "helperTimeout": "貼圖程式沒有回應，已暫停。執行「暫停或恢復所有浮圖」可重試。",
+  "renderFailed": "顯示貼圖時發生錯誤，已暫停。請更換圖片並執行「暫停或恢復所有浮圖」。"
 }

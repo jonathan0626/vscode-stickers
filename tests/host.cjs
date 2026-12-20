@@ -173,6 +173,9 @@ test('overlay ignores stale process exits and never launches while hidden or dis
   assert.equal(overlay.getState(), 'failed');
   assert.equal(warnings.length, 2);
   overlay.send('show A');
+  assert.equal(children.length, 2);
+  overlay.resume();
+  overlay.send('show A');
   overlay.dispose();
   overlay.send('show A');
   assert.equal(children.length, 3);

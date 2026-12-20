@@ -193,24 +193,36 @@ internal static class EditorBox {
         }catch{return false;}
     }
 
-    internal static void Clear(){cached=null;owner=IntPtr.Zero;}
+    private static AutomationElement firstAction;
+    private static readonly Stopwatch findAction=new Stopwatch();
+    internal static void Clear(){
+        cached=null;owner=IntPtr.Zero;firstAction=null;findAction.Reset();
+    }
     internal static int FirstActionTop(Rectangle editor){
         if(cached==null)return -1;
         try{
-            var button=cached.FindFirst(TreeScope.Descendants,new OrCondition(
-               new PropertyCondition(AutomationElement.ClassNameProperty,"action-label watermark-entry"),
-               new PropertyCondition(AutomationElement.ClassNameProperty,"watermark-entry")));
-            if(button!=null){
-                var b=button.Current.BoundingRectangle;
+            // The shortcut row usually stays alive while an editor is empty.
+            // Read its current bounds directly and limit unsuccessful tree walks.
+            if(firstAction==null){
+                if(findAction.IsRunning && findAction.ElapsedMilliseconds<1200)return -1;
+                findAction.Restart();
+                firstAction=cached.FindFirst(TreeScope.Descendants,new OrCondition(
+                   new PropertyCondition(AutomationElement.ClassNameProperty,"action-label watermark-entry"),
+                   new PropertyCondition(AutomationElement.ClassNameProperty,"watermark-entry")));
+            }
+            if(firstAction!=null){
+                var b=firstAction.Current.BoundingRectangle;
                 if(!b.IsEmpty && b.Height>0 && b.Top>editor.Top && b.Top<editor.Bottom)
                     return (int)Math.Round(b.Top);
+                firstAction=null;
             }
-        }catch{}
+        }catch{firstAction=null;}
         return -1;
     }
     internal static Rectangle Read(IntPtr hwnd){
         try{
             if(owner!=hwnd || cached==null){
+                Clear();
                 var root=AutomationElement.FromHandle(hwnd);
                 if(root==null)return Rectangle.Empty;
                 var match=new PropertyCondition(AutomationElement.AutomationIdProperty,"workbench.parts.editor");
@@ -315,15 +327,27 @@ internal sealed class Layer:IDisposable {
     private string failed;
     internal string Status="off";
     internal int Next=180;
-    internal string Key{get{return art!=null?art.Key:"off";}}
+    private bool enabled;
+    private readonly Stopwatch dormant = new Stopwatch();
+    internal string Key{get{return enabled && art!=null?art.Key:"off";}}
     internal int Index{get{return current;}}
     internal bool Invalid { get { return failed != null; } }
     internal void Use(string key, bool visible){
-        // Keep the same source warm if the pane briefly disappears. A new key
-        // releases the old source immediately, but only decodes when visible.
-        if(key==failed || (key==Key && failed==null))return;
+        // Keep brief tab switches cheap. An inactive layer must never draw,
+        // and a long-lived hidden pane must release both frames and surfaces.
+        enabled=visible && key!="off";
+        if(!enabled){
+            if(failed!=key)failed=null;
+            if(art!=null){
+                if(!dormant.IsRunning)dormant.Start();
+                if(dormant.ElapsedMilliseconds>=1400 || (key!="off" && key!=art.Key))Dispose();
+            }
+            return;
+        }
+        dormant.Reset();
+        if(key==failed || (art!=null && key==art.Key))return;
         Dispose();failed=null;
-        if(visible && key!="off")try{art=new Picture(key);}catch(Exception){failed=key;Status="invalid";}
+        try{art=new Picture(key);}catch(Exception){failed=key;Status="invalid";}
     }
     internal void Hide(){
         if(view!=null){view.Dispose();view=null;}
@@ -398,7 +422,7 @@ internal sealed class Companion:ApplicationContext {
         }
     }
     private volatile Options opts;
-    private volatile bool done;
+    private volatile bool done, ping;
     private readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     private readonly Layer corner=new Layer(), logo=new Layer(), left=new Layer();
 
@@ -410,6 +434,7 @@ internal sealed class Companion:ApplicationContext {
             string line;
             while((line=Console.ReadLine())!=null){
                 if(line=="quit")break;
+                if(line=="ping"){ping=true;continue;}
                 if(line=="hide"){opts=null;continue;}
                 var update = Options.Parse(line);
                 if (update != null) opts = update;
@@ -478,6 +503,12 @@ internal sealed class Companion:ApplicationContext {
 
     private void Refresh(){
         if(done){timer.Stop();layout.Dispose();Hide("stopped");corner.Dispose();left.Dispose();logo.Dispose();ExitThread();return;}
+        // Acknowledge only from the drawing loop. A live reader thread alone
+        // cannot tell the host whether painting or decoding has stalled.
+        if(ping){
+            ping=false;
+            try{Console.WriteLine("pong");Console.Out.Flush();}catch{done=true;return;}
+        }
         var o=opts;
         if(o==null){if(last!="hidden")Hide("hidden");return;}
         IntPtr fg=Win.GetForegroundWindow();

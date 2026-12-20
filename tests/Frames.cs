@@ -89,10 +89,21 @@ class FrameTests {
                 Assert((string)selected.GetValue(layer, null) == "off", "Hidden pane decoded a sticker");
                 use.Invoke(layer, new object[] { key, true });
                 Assert((string)selected.GetValue(layer, null) == key, "Visible layer failed to decode");
+                var art = layerType.GetField("art", Private);
+                var warm = art.GetValue(layer);
                 use.Invoke(layer, new object[] { key, false });
-                Assert((string)selected.GetValue(layer, null) == key, "Hidden pane dropped a reusable decoder");
+                Assert((string)selected.GetValue(layer, null) == "off", "Hidden layer could draw");
+                Assert(Object.ReferenceEquals(warm, art.GetValue(layer)), "Dropped a warm decoder");
+                for (int round = 0; round < 100; round++) {
+                    use.Invoke(layer, new object[] { "off", true });
+                    Assert((string)selected.GetValue(layer, null) == "off", "Center still drawable with a tab");
+                    use.Invoke(layer, new object[] { key, true });
+                    Assert(Object.ReferenceEquals(warm, art.GetValue(layer)), "Repeated decoding on tab change");
+                }
                 use.Invoke(layer, new object[] { "off", false });
-                Assert((string)selected.GetValue(layer, null) == "off", "Disabled pane retained a decoder");
+                System.Threading.Thread.Sleep(1450);
+                use.Invoke(layer, new object[] { "off", false });
+                Assert(art.GetValue(layer) == null, "Idle layer retained a decoder");
             }
             foreach (int size in new[] { 170, 320, 170 }) {
                 var first = frame(size,0);
