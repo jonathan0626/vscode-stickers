@@ -9,7 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/latest">Latest release</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip"><strong>Download for Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix">Download VSIX</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.9.0">v1.9.0 release notes</a>
+</p>
+
+<p align="center">
   <a href="extension/README.md">繁體中文指南</a> &nbsp;·&nbsp;
   <a href="docs/architecture.md">Architecture</a> &nbsp;·&nbsp;
   <a href="https://github.com/jonathan0626/vscode-stickers/actions/workflows/ci.yml">Windows CI</a>
@@ -24,11 +29,11 @@
 
 **Windows 10 or 11 x64** · VS Code desktop 1.90+ · Traditional Chinese interface
 
-1. Download a [published build](https://github.com/jonathan0626/vscode-stickers/releases/latest). Extract the Windows ZIP and run `Install.cmd`, or select **Extensions → … → Install from VSIX…** and choose the VSIX.
+1. Extract the [Windows ZIP](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip) and run `Install.cmd`. For manual installation, download the [VSIX](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix) and choose **Extensions → … → Install from VSIX…**.
 2. Press **Ctrl+Shift+P** and run **vscode-stickers: 開啟貼圖圖庫**.
 3. Choose a position, select a sticker and click **套用**. Close the gallery to see the overlay.
 
-The screenshots show the 1.9.0 source build. [Build this revision](#build-and-test) to try it before release. Packages include an unsigned Windows helper. For WSL or SSH workspaces, install on the local Windows side.
+Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/SHA256SUMS.txt). For WSL or SSH workspaces, install on the local Windows side.
 
 | Position | When it appears | Controls |
 | --- | --- | --- |
