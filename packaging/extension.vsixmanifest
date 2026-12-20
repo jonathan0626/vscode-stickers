@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <PackageManifest xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" Version="2.0.0">
 <Metadata>
-<Identity Language="zh-TW" Id="sky-stickers" Version="@@VERSION@@" Publisher="sky-tools" />
+<Identity Language="en-US" Id="sky-stickers" Version="@@VERSION@@" Publisher="sky-tools" />
 <DisplayName>vscode-stickers</DisplayName>
 <Description xml:space="preserve">@@DESCRIPTION@@</Description>
 <Tags>stickers,theme,gif</Tags><Categories>Themes,Other</Categories>

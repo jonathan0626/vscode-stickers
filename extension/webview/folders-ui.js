@@ -25,15 +25,12 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
     row($('sourcePick'), 'source', family);
     row(document.querySelector('.slotBox'), 'slot', slot);
     $('ruleLabel').hidden = kind === 'all';
-    $('scopeTip').textContent =
-      kind === 'all'
-        ? '套用至全部資料夾，指定名稱的規則優先。'
-        : '比對完整名稱，不分大小寫。適用於各專案中的同名資料夾。';
+    $('scopeTip').textContent = kind === 'all' ? msg('allHint') : msg('namedHint');
     $('slotTitle').textContent = $('same').checked
-      ? '選擇資料夾圖示'
+      ? msg('chooseIcon')
       : slot === 'closed'
-        ? '選擇收合圖示'
-        : '選擇展開圖示';
+        ? msg('closedIcon')
+        : msg('openIcon');
     for (const k of ['closed', 'open']) {
       const img = asset($('same').checked ? 'closed' : k) || artImage(whale);
       for (const image of [$(k + 'Art'), $(k === 'closed' ? 'smallClosed' : 'smallOpen')]) {
@@ -49,10 +46,10 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
         ['.', '..'].includes(folderName()));
     $('saveRule').disabled = invalid || pending;
     $('saveRule').textContent = pending
-      ? '儲存中…'
+      ? msg('saving')
       : match(folderName())
-        ? '更新並套用圖示'
-        : '套用圖示';
+        ? msg('updateIcons')
+        : msg('applyIcons');
     $('uploadIcon').disabled = pending;
     for (const b of $('folderChoices').children)
       b.setAttribute('aria-pressed', String(b.dataset.pic === picked[slot]));
@@ -83,7 +80,7 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
       b.onclick = () => {
         picked[slot] = x.id;
         refreshSlots();
-        info('folderStatus', '預覽中，按套用後才會更換圖示。');
+        info('folderStatus', msg('previewIcons'));
       };
       $('folderChoices').append(b);
     }
@@ -109,7 +106,7 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
     send('folderArt', { op, ...extra });
   }
   function savedList() {
-    $('ruleCount').textContent = folderData.rows.length + ' 條規則';
+    $('ruleCount').textContent = msg('ruleCount', folderData.rows.length);
     $('disableArt').hidden = settings().icons !== 'custom';
     document.querySelector('#icons [data-value="custom"]').hidden =
       !folderData.rows.length && !folderData.back;
@@ -126,14 +123,14 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
       c.alt = '';
       o.alt = '';
       const name = document.createElement('span');
-      name.textContent = r.name || '所有資料夾';
+      name.textContent = r.name || msg('allFolders');
       btn.append(c, o, name);
-      btn.title = '編輯 ' + name.textContent;
+      btn.title = msg('editRule', name.textContent);
       btn.onclick = () => setScope(r.name ? 'name' : 'all', r);
       const del = document.createElement('button');
       del.className = 'plain';
-      del.textContent = '移除規則';
-      del.setAttribute('aria-label', '移除規則 ' + name.textContent);
+      del.textContent = msg('removeRule');
+      del.setAttribute('aria-label', msg('removeNamed', name.textContent));
       del.onclick = () => dispatch('remove', { name: r.name });
       row.append(btn, del);
       $('ruleList').append(row);
@@ -141,12 +138,9 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
     if (folderData.back) {
       const tip = document.createElement('p');
       tip.className = 'tip';
-      tip.textContent = folderData.paused
-        ? '正在使用匯入的底圖。套用規則後啟用自訂圖示。'
-        : '未指定的資料夾會沿用匯入的底圖。';
+      tip.textContent = folderData.paused ? msg('importedBase') : msg('useBase');
       $('ruleList').append(tip);
-    } else if (!folderData.rows.length)
-      $('ruleList').textContent = '還沒有規則。套用後可在這裡編輯或移除規則。';
+    } else if (!folderData.rows.length) $('ruleList').textContent = msg('noRules');
   }
   for (const b of $('scopePick').children)
     b.onclick = () => {
@@ -164,7 +158,7 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
       active = null;
       picked = { closed: picked.closed || whale, open: picked.open || whale };
     }
-    info('folderStatus', r && folderName() ? '此名稱已有規則，按套用將更新。' : '');
+    info('folderStatus', r && folderName() ? msg('existingRule') : '');
     refreshSlots();
   };
   for (const b of $('basePick').children)
@@ -209,7 +203,7 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
       family = 'mine';
       $('searchIcon').value = '';
       buildList();
-      info('folderStatus', '已加入本機圖庫，按套用後才會更換圖示。');
+      info('folderStatus', msg('addedIcon'));
     }
     if (m.action === 'artSaved') {
       pending = false;

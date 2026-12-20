@@ -5,12 +5,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { renderWebview } = require('../extension/lib/webview');
+const { localeOf } = require('../extension/lib/i18n');
 const { defaults } = require('../extension/lib/palette');
 const catalog = require('../extension/lib/samples.json');
 const root = path.resolve(__dirname, '../extension');
 
 // This function is serialized into the offline document.
 function mockHost() {
+  const zh = document.documentElement.lang === 'zh-Hant';
+  const applied = zh ? '已套用至預覽。' : 'Applied to preview.';
   const state = JSON.parse(document.getElementById('model').textContent);
   const { settings, palette, folders, entries } = state;
   const notify = (action, data = {}) => window.postMessage({ action, settings, ...data }, '*');
@@ -30,13 +33,15 @@ function mockHost() {
   }
 
   function postMessage(m) {
-    const localOnly = '此功能需要安裝擴充套件。離線預覽不會讀寫檔案或 VS Code 設定。';
+    const localOnly = zh
+      ? '此功能需要安裝擴充套件。離線預覽不會讀寫檔案或 VS Code 設定。'
+      : 'Install the extension to use this feature. The preview leaves files and settings unchanged.';
     switch (m.action) {
       case 'apply':
         if (m.target === 'corner') settings.shown = m.id !== 'off';
         if (m.target === 'left') settings.leftShown = m.id !== 'off';
         if (m.target === 'center' || m.id !== 'off') settings[m.target] = m.id;
-        return notify('done', { forAction: 'apply', note: '已套用至預覽。' });
+        return notify('done', { forAction: 'apply', note: applied });
       case 'tune':
         settings[tune[m.key]] = m.value;
         break;
@@ -50,7 +55,7 @@ function mockHost() {
         palette[m.mode] = m.op === 'reset' ? palette.defaults[m.mode] : m.colors;
         palette.edited[m.mode] = m.op !== 'reset';
         theme(m.mode);
-        return notify('paletteSaved', { mode: m.mode, palette, note: '已套用至預覽。' });
+        return notify('paletteSaved', { mode: m.mode, palette, note: applied });
       case 'folderArt': {
         const same = (r) => r.name.toLowerCase() === m.name.toLowerCase();
         const old = folders.rows.find(same);
@@ -63,7 +68,7 @@ function mockHost() {
           folders.rows.push({ name: m.name, closed, open, closedSrc: src(closed), openSrc: src(open) });
         }
         settings.icons = folders.rows.length ? 'custom' : folders.base;
-        return notify('artSaved', { folders, note: '已更新預覽。' });
+        return notify('artSaved', { folders, note: applied });
       }
       case 'refresh':
         return notify('catalog', { entries, bad: [] });
@@ -79,12 +84,15 @@ function mockHost() {
   window.acquireVsCodeApi = () => ({ postMessage });
 }
 
-function preview({ light = false, demo = true } = {}) {
+function preview({ light = false, demo = true, language = 'en' } = {}) {
+  const locale = localeOf(language);
+  const labels = require('../extension/l10n/host.' + locale + '.json');
   const entries = Object.entries(catalog).map(([filename, meta]) => {
     const bytes = fs.readFileSync(path.join(root, 'media', filename));
     const type = path.extname(filename).slice(1);
     return {
       ...meta,
+      name: labels[path.parse(filename).name],
       id: 'sample/' + filename,
       user: false,
       src: `data:image/${type};base64,${bytes.toString('base64')}`,
@@ -118,14 +126,19 @@ function preview({ light = false, demo = true } = {}) {
     palette: { defaults, ...defaults, edited: { dark: false, light: false } },
     folders: { rows: [], base: 'folders' },
   };
-  const html = renderWebview(root, 'data:', model);
+  const html = renderWebview(root, 'data:', model, locale);
   const nonce = html.match(/<style nonce="([^"]+)"/)[1];
   const script = `<script nonce="${nonce}">( ${mockHost.toString()} )();</script>`;
-  const banner = demo
-    ? '<p class="foot">離線預覽 · 變更只在本頁有效。檔案操作需安裝 Windows 版擴充套件。</p>'
-    : '';
+  const zh = locale === 'zh';
+  const hint = zh
+    ? '離線預覽 · 變更只在本頁有效。檔案操作需安裝 Windows 版擴充套件。'
+    : 'Offline preview. Changes stay on this page. Install the Windows extension to work with files.';
+  const banner = demo ? '<p class="foot">' + hint + '</p>' : '';
+  const credits = zh ? '範例圖片與授權' : 'Sample images and licenses';
   const notice = demo
-    ? '<details class="foot"><summary>範例圖片與授權</summary><pre>' +
+    ? '<details class="foot"><summary>' +
+      credits +
+      '</summary><pre>' +
       ['NOTICE.txt', 'Apache-2.0.txt']
         .map((file) => fs.readFileSync(path.join(root, file), 'utf8'))
         .join('\n')
@@ -143,7 +156,7 @@ function preview({ light = false, demo = true } = {}) {
 if (require.main === module) {
   const file = path.resolve(__dirname, '../.build/stickers.html');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, preview());
+  fs.writeFileSync(file, preview({ language: process.argv.includes('--zh') ? 'zh' : 'en' }));
   console.log(file);
 }
 module.exports = { preview };

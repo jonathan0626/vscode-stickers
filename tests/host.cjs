@@ -179,6 +179,57 @@ test('overlay ignores stale process exits and never launches while hidden or dis
   assert.deepEqual(children[2].messages, ['show A\n', 'quit\n']);
 });
 
+test('brief focus changes reuse the helper and 15 seconds hidden releases it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const children = [];
+  const overlay = createOverlay(root, 'stickers', assert.fail, () => {
+    const child = fakeChild();
+    children.push(child);
+    return child;
+  });
+  overlay.send('show A');
+  overlay.send('hide');
+  t.mock.timers.tick(14000);
+  overlay.send('show A');
+  t.mock.timers.tick(2000);
+  assert.deepEqual(children[0].messages, ['show A\n', 'hide\n', 'show A\n']);
+  overlay.send('hide');
+  t.mock.timers.tick(15000);
+  assert.equal(children[0].messages.at(-1), 'quit\n');
+  overlay.send('show A');
+  assert.equal(children.length, 2);
+  overlay.dispose();
+});
+
+test('a timed out layout probe cannot relaunch until the user retries', () => {
+  const children = [];
+  const warnings = [];
+  const overlay = createOverlay(
+    root,
+    'stickers',
+    (text) => warnings.push(text),
+    () => {
+      const child = fakeChild();
+      children.push(child);
+      return child;
+    }
+  );
+  overlay.send('show A');
+  children[0].stdout.write('layout-timeout\n');
+  children[0].emit('exit');
+  overlay.send('hide');
+  overlay.send('show B');
+  assert.equal(overlay.isPaused(), true);
+  assert.equal(overlay.getState(), 'layout-timeout');
+  assert.equal(children.length, 1);
+  assert.deepEqual(children[0].messages, ['show A\n', 'quit\n']);
+  assert.equal(warnings.length, 1);
+  overlay.resume();
+  overlay.send('show B');
+  assert.equal(children.length, 2);
+  overlay.dispose();
+});
+
 test('missing overlay pipes and delayed spawn errors are reported once', () => {
   const warnings = [];
   const unavailable = new EventEmitter();

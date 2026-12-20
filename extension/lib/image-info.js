@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 // Check container structure and decode budgets before the gallery or native
 // helper opens an image. Pixel decoding remains the renderer's responsibility.
@@ -8,7 +9,7 @@ const MAX = 8 * 1024 * 1024;
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 
 function ensure(condition) {
-  if (!condition) throw Error('格式與副檔名不符或內容損毀');
+  if (!condition) throw Error(msg('damagedImage'));
 }
 
 function bounds(w, h, count = 1) {
@@ -21,7 +22,7 @@ function bounds(w, h, count = 1) {
     count > 240 ||
     (count > 1 && (w > 1024 || h > 1024 || w * h * count > 48000000))
   ) {
-    throw Error('尺寸或幀數超出上限');
+    throw Error(msg('dimensions'));
   }
   return { w, h, count, motion: count > 1 };
 }
@@ -52,7 +53,7 @@ function png(b) {
         ensure(size === 8 && !count && !imageData);
         count = b.readUInt32BE(p);
         bounds(w, h, count);
-        if (count > 1 && (b[24] !== 8 || b[25] !== 6)) throw Error('動態 PNG 需為 8 位元 RGBA');
+        if (count > 1 && (b[24] !== 8 || b[25] !== 6)) throw Error(msg('animatedFormat'));
         break;
       case 'fcTL': {
         ensure(
@@ -152,7 +153,7 @@ function jpeg(b) {
 function inspect(bytes, name) {
   const ext = path.extname(name).toLowerCase().slice(1);
   if (!exts.includes(ext) || !Buffer.isBuffer(bytes) || bytes.length < 10 || bytes.length > MAX)
-    throw Error('檔案格式或大小不符');
+    throw Error(msg('invalidImage'));
   if (ext === 'gif') return gif(bytes);
   if (ext === 'jpg' || ext === 'jpeg') return jpeg(bytes);
   return png(bytes);

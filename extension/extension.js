@@ -1,9 +1,9 @@
 'use strict';
 
 const api = require('vscode');
+const { msg, setLanguage } = require('./lib/i18n');
+setLanguage(api.env.language);
 const { createLibrary } = require('./lib/library');
-const { createPalette } = require('./lib/palette');
-const { createTransfer } = require('./lib/transfer');
 const { createFolders } = require('./lib/folder-art');
 const { createSettings, ns, stickerKeys } = require('./lib/host-settings');
 const { createCatalog } = require('./lib/catalog');
@@ -27,32 +27,46 @@ const warn = (text) => {
 
 async function activate(ctx) {
   const lib = createLibrary(ctx.extensionPath, ctx.globalStorageUri.fsPath);
-  const palette = createPalette(api, ctx);
   const art = createFolders(ctx, lib);
   const settings = createSettings(api, ctx, lib, art);
   const catalog = createCatalog(api, lib, settings, warn);
   const source = 'sky';
   const { theme, iconTheme, set, choices, read } = settings;
-  const transfer = createTransfer({
-    api,
-    ctx,
-    lib,
-    art,
-    theme,
-    iconTheme,
-    set,
-    palette,
-    source,
-    ns,
-    choices,
-  });
+  // Loading a palette or a theme archive is independent of drawing stickers.
+  // Open only the modules needed by the current action.
+  let colors, sharing;
+  const getColors = () => (colors ??= require('./lib/palette').createPalette(api, ctx));
+  const palette = {
+    summary: () => getColors().summary(),
+    save: (...args) => getColors().save(...args),
+  };
+  const transfer = {
+    canUndo: () => sharing?.canUndo() ?? false,
+    dispose: () => sharing?.dispose(),
+    run(message) {
+      sharing ??= require('./lib/transfer').createTransfer({
+        api,
+        ctx,
+        lib,
+        art,
+        theme,
+        iconTheme,
+        set,
+        palette,
+        source,
+        ns,
+        choices,
+      });
+      return sharing.run(message);
+    },
+  };
   const overlay = createOverlay(ctx.extensionPath, lib.dir, warn);
 
   await catalog.scan(true);
   try {
     await art.restore();
   } catch {
-    warn('無法載入資料夾圖示，請開啟「資料夾圖示」檢查檔案。');
+    warn(msg('iconsUnavailable'));
   }
 
   let disposed = false;
@@ -69,6 +83,11 @@ async function activate(ctx) {
 
   function updateOverlay() {
     if (disposed) return;
+    if (!read('overlayEnabled', true)) {
+      overlay.resume();
+      overlay.send('quit');
+      return;
+    }
     if (busy) {
       if (gallery.visible || !api.window.state.focused) overlay.send('hide');
       return;
@@ -95,7 +114,7 @@ async function activate(ctx) {
         }
       })
       .catch((error) => {
-        if (!disposed) warn('無法完成操作。' + error.message);
+        if (!disposed) warn(msg('failed', error.message));
       });
     return tail;
   }
@@ -138,20 +157,26 @@ async function activate(ctx) {
     switchTheme: settings.switchTheme,
     toggle: () => set('showCorner', !read('showCorner', true)),
     toggleLeft: () => set('showLeft', !read('showLeft', true)),
+    async toggleOverlay() {
+      const enabled = overlay.isPaused() || !read('overlayEnabled', true);
+      overlay.resume();
+      await set('overlayEnabled', enabled);
+      void info(enabled ? msg('resumed') : msg('paused'));
+    },
     async moveToExplorer() {
       if (!read('showLeft', true)) await set('showLeft', true);
       await api.commands.executeCommand('workbench.view.explorer');
     },
     async refresh() {
       await actions.refresh();
-      void info('已重新整理，共 ' + lib.items.size + ' 張。');
+      void info(msg('refreshed', lib.items.size));
     },
     async restore() {
       await iconTheme('restore');
       await theme('restore');
       await set('showCorner', false);
       await set('showLeft', false);
-      void info('已還原配色與圖示，並隱藏左右貼圖。');
+      void info(msg('restored'));
     },
   };
 
@@ -180,7 +205,7 @@ async function activate(ctx) {
   updateOverlay();
   if (!ctx.globalState.get('welcomed')) {
     await ctx.globalState.update('welcomed', true);
-    void info('開啟圖庫即可預覽範例或匯入圖片。', '開啟貼圖圖庫').then((choice) => {
+    void info(msg('welcome'), msg('openGallery')).then((choice) => {
       if (choice) void enqueue(commands.gallery);
     });
   }

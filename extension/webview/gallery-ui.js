@@ -8,7 +8,7 @@
   let selected = s[target] === 'off' ? entries[0]?.id : s[target],
     filter = 'all',
     pending = false;
-  const label = { left: '檔案區', corner: '右下角', center: '空白畫面中央' };
+  const label = { left: msg('explorer'), corner: msg('corner'), center: msg('center') };
   const test = {
     all: () => true,
     mine: (x) => x.user,
@@ -32,7 +32,7 @@
   function bg(day) {
     $('stage').dataset.sky = day ? 'day' : 'night';
     $('switchBg').replaceChildren(icon(day ? 'moon' : 'sun'));
-    $('switchBg').setAttribute('aria-label', day ? '切換至深色預覽' : '切換至淺色預覽');
+    $('switchBg').setAttribute('aria-label', day ? msg('darkPreview') : msg('lightPreview'));
   }
   bg(document.body.matches('.vscode-light, .vscode-high-contrast-light'));
   const focusMode = $('focusMode');
@@ -40,7 +40,7 @@
     const single = focusMode.getAttribute('aria-pressed') === 'true';
     $('stage').dataset.position = single ? 'single' : target;
     $('scene').hidden = single;
-    focusMode.textContent = single ? '顯示位置' : '單圖預覽';
+    focusMode.textContent = single ? msg('positionOnly') : msg('stickerOnly');
   }
   focusMode.onclick = () => {
     focusMode.setAttribute('aria-pressed', String(focusMode.getAttribute('aria-pressed') !== 'true'));
@@ -68,9 +68,15 @@
     const a = get(),
       on = !!a && used() === a.id;
     $('stage').classList.toggle('empty', !a);
-    $('name').textContent = a?.name || '尚未選取貼圖';
+    $('name').textContent = a?.name || msg('noSelection');
     $('meta').textContent = a
-      ? (a.user ? '我的' : '範例') + ' · ' + (a.motion ? '動態' : '靜態') + ' · ' + a.w + ' × ' + a.h
+      ? (a.user ? msg('mine') : msg('sample')) +
+        ' · ' +
+        (a.motion ? msg('animated') : msg('still')) +
+        ' · ' +
+        a.w +
+        ' × ' +
+        a.h
       : '';
     $('centerSliders').hidden = target !== 'center';
     $('emptyEditorSize').value = s.centerSize;
@@ -81,10 +87,10 @@
     $('apply').replaceChildren(
       ...(on ? [icon('check')] : []),
       document.createTextNode(
-        pending ? '儲存中…' : on ? '已選為' + label[target] : '套用到' + label[target]
+        pending ? msg('saving') : msg(on ? 'selectedAt' : 'applyTo', label[target])
       )
     );
-    $('hide').textContent = target === 'center' ? '恢復 VS Code 標誌' : '隱藏' + label[target] + '貼圖';
+    $('hide').textContent = target === 'center' ? msg('restoreLogo') : msg('hideAt', label[target]);
     $('hide').hidden = used() === 'off';
     $('hide').disabled = pending;
     for (const el of $('positions').children)
@@ -114,13 +120,9 @@
     sliders();
     $('warning').hidden = s.available && !s.conflict;
     $('warning').textContent =
-      s.available && !s.conflict
-        ? ''
-        : !s.available
-          ? '此裝置可以瀏覽圖庫，浮圖需要 Windows x64 桌面版。'
-          : '為避免與現有浮圖重疊，請先切換至晴空或夜空配色。';
+      s.available && !s.conflict ? '' : !s.available ? msg('unsupported') : msg('conflict');
     $('skips').hidden = !bad?.length;
-    $('skips').textContent = '已略過 ' + (bad || []).join('、');
+    $('skips').textContent = msg('skipped', (bad || []).join(msg('separator')));
   }
   function select(id) {
     if (!find(id)) return;
@@ -132,7 +134,7 @@
   const tiles = new Map();
   function render() {
     tiles.clear();
-    $('total').textContent = entries.length + ' 張';
+    $('total').textContent = msg('total', entries.length);
     preview.resetGrid();
     byId.clear();
     const contents = document.createDocumentFragment();
@@ -151,7 +153,9 @@
       const tag = document.createElement('span');
       tag.className = 'tag';
       if (a.motion) tag.append(icon('play'));
-      tag.append((a.user ? '我的' : '範例') + ' · ' + (a.motion ? '動態' : '靜態'));
+      tag.append(
+        (a.user ? msg('mine') : msg('sample')) + ' · ' + (a.motion ? msg('animated') : msg('still'))
+      );
       const mark = document.createElement('span');
       mark.className = 'mark';
       mark.append(icon('check'));
@@ -159,7 +163,7 @@
       b.setAttribute('aria-pressed', 'false');
       mark.hidden = true;
       tiles.set(a.id, b);
-      b.setAttribute('aria-label', a.name + (a.motion ? '，動態' : '，靜態'));
+      b.setAttribute('aria-label', a.name + (a.motion ? msg('labelMotion') : msg('labelStill')));
       b.onclick = () => select(a.id);
       b.onkeydown = (e) => {
         if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -179,8 +183,8 @@
     plus.className = 'tile add';
     plus.id = 'add';
     const hint = document.createElement('span');
-    hint.textContent = '可一次選多張';
-    plus.append(icon('addIcon'), '加入我的貼圖', hint);
+    hint.textContent = msg('multiFile');
+    plus.append(icon('addIcon'), msg('addStickers'), hint);
     plus.onclick = () => send('import');
     contents.append(plus);
     $('grid').replaceChildren(contents);
@@ -204,7 +208,7 @@
       }
     }
     $('none').hidden = !!first;
-    $('noResults').textContent = filter === 'mine' && !q ? '還沒有匯入貼圖。' : '找不到符合的貼圖。';
+    $('noResults').textContent = filter === 'mine' && !q ? msg('noImported') : msg('noMatches');
     if (!found) selected = first?.id;
     preview.select(get());
     redraw();

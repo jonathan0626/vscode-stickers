@@ -9,6 +9,7 @@ function createPreview({ $, icon, note }) {
   const sources = new WeakMap();
   let active = false;
   let selected;
+  let compressed;
   let current;
   let paused = false;
   let closed = false;
@@ -59,7 +60,7 @@ function createPreview({ $, icon, note }) {
     pause.hidden = !current?.decoder;
     replay.hidden = !selected?.motion;
     pause.replaceChildren(icon(paused ? 'play' : 'pause'));
-    pause.title = paused ? '繼續播放' : '暫停預覽';
+    pause.title = paused ? msg('resume') : msg('pause');
     pause.setAttribute('aria-label', pause.title);
   }
 
@@ -79,7 +80,7 @@ function createPreview({ $, icon, note }) {
     image.alt = item.name;
     image.draggable = false;
     image.onerror = () => {
-      if (current?.image === image) note('圖片無法讀取，請檢查檔案。');
+      if (current?.image === image) note(msg('loadError'));
     };
     image.src = item.src;
     stage.replaceChildren(image);
@@ -100,10 +101,16 @@ function createPreview({ $, icon, note }) {
       nativeImage(item);
     };
     try {
-      const response = await fetch(item.src, { signal: player.request.signal });
-      if (!response.ok) throw Error('Image unavailable');
-      const data = await response.arrayBuffer();
-      if (current !== player) return;
+      // Keep only the selected, revision-specific file across tab switches.
+      // Decoded frames are much larger and can be discarded independently.
+      let data = compressed;
+      if (!data) {
+        const response = await fetch(item.src, { signal: player.request.signal });
+        if (!response.ok) throw Error('Image unavailable');
+        data = await response.arrayBuffer();
+        if (current !== player) return;
+        if (data.byteLength <= 2 * 1024 * 1024) compressed = data;
+      }
       const type = /\.gif$/i.test(item.id) ? 'image/gif' : 'image/png';
       const decoder = (player.decoder = new ImageDecoder({ type, data, preferAnimation: true }));
       await decoder.tracks.ready;
@@ -148,6 +155,7 @@ function createPreview({ $, icon, note }) {
   function select(item, restart = false) {
     if (!restart && item?.src === selected?.src) return;
     stop();
+    if (item?.src !== selected?.src) compressed = undefined;
     paused = false;
     selected = item;
     stage.replaceChildren();
@@ -167,7 +175,7 @@ function createPreview({ $, icon, note }) {
       // Retain the paused canvas for quick tab switches. Close idle decoders.
       current.timer = setTimeout(() => {
         if (!visible()) stop();
-      }, 15000);
+      }, 3500);
     } else {
       stop();
     }
@@ -184,6 +192,7 @@ function createPreview({ $, icon, note }) {
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', () => {
     closed = true;
+    compressed = undefined;
     resetGrid();
     stop();
   });

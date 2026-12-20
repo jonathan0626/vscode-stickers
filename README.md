@@ -1,21 +1,25 @@
 ![VS Code Stickers — animated stickers, folder icons and shareable themes for VS Code on Windows](docs/cover.png)
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0-windows-x64.zip"><strong>Windows x64 ZIP</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/vscode-stickers-1.9.0.vsix">VSIX</a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.9.0">Release notes v1.9.0</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.0/vscode-stickers-1.10.0-windows-x64.zip"><strong>Windows x64 ZIP</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.0/vscode-stickers-1.10.0.vsix">VSIX</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.10.0">Release notes v1.10.0</a> &nbsp;·&nbsp;
   <a href="extension/README.md">繁體中文指南</a>
 </p>
 
 ## Get started
 
-**Windows 10 or 11 x64** · VS Code desktop 1.90+ · Traditional Chinese interface
+**Windows 10 or 11 x64** · VS Code desktop 1.90+ · English and Traditional Chinese
 
-Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.9.0/SHA256SUMS.txt) before installing. For WSL or SSH workspaces, install on the local Windows side.
+Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.0/SHA256SUMS.txt) before installing. For WSL or SSH workspaces, install on the local Windows side.
 
 1. Extract the **ZIP** and run `Install.cmd`. For the **VSIX**, choose **Extensions → … → Install from VSIX…** in VS Code.
-2. Press **Ctrl+Shift+P** and run **vscode-stickers: 開啟貼圖圖庫**.
-3. Pick a position and a sticker, then click **套用**. Close the gallery to see the overlay.
+2. Press **Ctrl+Shift+P** and run **vscode-stickers: Open Sticker Gallery**.
+3. Select a position and a sticker, click **Apply**, then close the gallery.
+
+The extension follows the VS Code display language. Chinese locales use Traditional Chinese. All other locales use English. Run **Configure Display Language** to switch.
+
+Run **vscode-stickers: Pause or Resume All Stickers** to hide all stickers or retry after a layout timeout. Your selections, colors and folder icons stay in place.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/gallery-light.png">
@@ -25,7 +29,7 @@ Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums
 | Position | When it appears | Controls |
 | --- | --- | --- |
 | Explorer | At the bottom of the file list while Explorer is open | Size, opacity, dim on hover |
-| Empty editor | With all tabs closed and either 晴空 or 夜空 active | Size, restore the VS Code logo |
+| Empty editor | With all tabs closed and the included Light or Dark theme active | Size, restore the VS Code logo |
 | Editor corner | At the lower right of the editor | Size, opacity, dim on hover |
 
 ## Design a theme
@@ -40,13 +44,13 @@ Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums
 
 ![Theme export preview with an Explorer sticker, empty editor and corner sticker](docs/preview.png)
 
-Select the palette, folder rules and stickers to include in a `.skytheme` file. Review the original images, filenames and rule names before sharing. On import, preview the contents and select the sections to apply. **復原上次匯入** restores affected settings during the current session and keeps the new stickers in your library.
+Select the palette, folder rules and stickers to include in a `.skytheme` file. Review the original images, filenames and rule names before sharing. On import, preview the contents and select the sections to apply. **Undo last import** restores affected settings during the current session and keeps the new stickers in your library.
 
 </details>
 
 ## Keyboard shortcuts
 
-These bindings are active with the 晴空 and 夜空 themes. The Command Palette is available with other themes.
+These bindings are active with the included Light and Dark themes. The Command Palette is available with other themes.
 
 | Shortcut | Action |
 | --- | --- |
@@ -70,7 +74,7 @@ The script runs Node tests, compiles the C# helper and checks focus logic, layou
 npm run preview
 ```
 
-Open `.build/stickers.html`. The preview uses the shipped webview with an in-memory host. It does not modify VS Code or open native windows.
+Open `.build/stickers.html`. Use `npm run preview -- --zh` for Traditional Chinese. The preview uses the shipped webview with an in-memory host. It leaves VS Code and your settings untouched.
 
 [Architecture and testing](docs/architecture.md) · [Windows CI](https://github.com/jonathan0626/vscode-stickers/actions/workflows/ci.yml) · [Release history](https://github.com/jonathan0626/vscode-stickers/releases)
 

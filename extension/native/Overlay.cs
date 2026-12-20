@@ -34,20 +34,21 @@ internal static class Win {
     [DllImport("user32.dll",SetLastError=true)] internal static extern bool UpdateLayeredWindow(IntPtr hwnd,IntPtr target,
         ref Point pos,ref Size size,IntPtr source,ref Point zero,uint key,ref Blend blend,uint flags);
     [DllImport("user32.dll")] internal static extern bool SetWindowPos(IntPtr h,IntPtr behind,int x,int y,int w,int hgt,uint flags);
-    [DllImport("user32.dll")] internal static extern bool ShowWindow(IntPtr hwnd,int cmd);
+    [DllImport("user32.dll")] internal static extern IntPtr GetWindow(IntPtr hwnd,uint command);
     [DllImport("user32.dll")] internal static extern int GetWindowLong(IntPtr hwnd,int index);
     [DllImport("user32.dll")] internal static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] internal static extern IntPtr GetAncestor(IntPtr h,uint ga);
     internal static string CheckCode(IntPtr h,int expected) {
         if(h==IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h))return "background";
+        int pid;
+        GetWindowThreadProcessId(h, out pid);
+        if (expected > 0 && pid != expected) return "other-code";
         var name=new StringBuilder(128);
         GetClassName(h,name,128);
         if(!name.ToString().StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal))return "not-window";
-        int pid;GetWindowThreadProcessId(h,out pid);
         try { using(var process=Process.GetProcessById(pid)) {
             string s=process.ProcessName;
             if(!s.Equals("Code",StringComparison.OrdinalIgnoreCase) && !s.Equals("Code - Insiders",StringComparison.OrdinalIgnoreCase))return "other-app";
-            if(expected>0 && pid!=expected)return "other-code";
             return null;
         }}catch{return "unavailable-process";}
     }
@@ -59,18 +60,36 @@ internal static class Win {
 }
 
 internal sealed class PictureWindow:NativeWindow,IDisposable {
-    internal readonly IntPtr ParentHandle;
+    internal readonly IntPtr Target;
     private Rectangle previous;
     private int alpha;
     private Bitmap previousSurface;
-    public PictureWindow(IntPtr owner){
-        ParentHandle=owner;
+    public PictureWindow(IntPtr target){
+        Target=target;
         var cp=new CreateParams();
         cp.Caption="vscode-stickers";
         cp.Style=unchecked((int)0x80000000); // WS_POPUP
         cp.ExStyle=Win.LAYERED|Win.NOACTIVATE|Win.TRANSPARENT|Win.TOOLWINDOW;
-        cp.Parent=owner;
+        // Never assign the VS Code HWND as our owner. Windows would then
+        // join the two input queues, making Code wait for this process.
+        cp.Parent=IntPtr.Zero;
         CreateHandle(cp);
+    }
+    // A foreground window can be raised without a focus change. Place only
+    // our own popup in the ordinary (non-topmost) band, without activation.
+    private readonly Stopwatch stacking = new Stopwatch();
+    internal void EnsureAboveTarget() {
+        if (stacking.IsRunning && stacking.ElapsedMilliseconds < 200) return;
+        stacking.Restart();
+        if (Handle == IntPtr.Zero || Win.GetForegroundWindow() != Target) return;
+        IntPtr above = Target;
+        for (int i = 0; i < 12; i++) {
+            above = Win.GetWindow(above, 3); // GW_HWNDPREV
+            if (above == Handle) return;
+            if (above == IntPtr.Zero) break;
+        }
+        const uint noSizeMoveActivateOrOwner = 0x0001 | 0x0002 | 0x0010 | 0x0200;
+        Win.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, noSizeMoveActivateOrOwner);
     }
     protected override void WndProc(ref Message msg){
         if(msg.Msg==0x84){msg.Result=new IntPtr(-1);return;} // HTTRANSPARENT
@@ -111,7 +130,11 @@ internal sealed class PictureWindow:NativeWindow,IDisposable {
             previousSurface=bmp;alpha=opacity;
         }
         previous=rect;
-        if(!Win.IsWindowVisible(Handle))Win.ShowWindow(Handle,4);
+        if (Win.GetForegroundWindow()!=Target) return false;
+        if (!Win.IsWindowVisible(Handle)) {
+            const uint showWithoutActivation = 0x0001 | 0x0002 | 0x0010 | 0x0040 | 0x0200;
+            if (!Win.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, showWithoutActivation)) return false;
+        }
         return Win.IsWindowVisible(Handle);
     }
     public void Dispose(){if(Handle!=IntPtr.Zero)DestroyHandle();}
@@ -282,7 +305,6 @@ internal static class ExplorerBox {
     }
 }
 
-
 internal sealed class Layer:IDisposable {
     private PictureWindow view;
     private Picture art;
@@ -292,7 +314,7 @@ internal sealed class Layer:IDisposable {
     private int current=-1;
     private string failed;
     internal string Status="off";
-    internal int Next=110;
+    internal int Next=180;
     internal string Key{get{return art!=null?art.Key:"off";}}
     internal int Index{get{return current;}}
     internal bool Invalid { get { return failed != null; } }
@@ -305,15 +327,16 @@ internal sealed class Layer:IDisposable {
     }
     internal void Hide(){
         if(view!=null){view.Dispose();view=null;}
-        current=-1;Status="off";Next=110;
+        current=-1;Status="off";Next=180;
     }
     internal Size Fit(int limit){return art.Fit(limit);}
     internal void Draw(IntPtr fg,Rectangle area,Rectangle place,int limit,Color background,int opacity){
-        if(view==null || view.Handle==IntPtr.Zero || view.ParentHandle!=fg){
+        if(view==null || view.Handle==IntPtr.Zero || view.Target!=fg){
             Hide();view=new PictureWindow(fg);
         }
+        view.EnsureAboveTarget();
         int index=art.Frame(out Next);
-        if(current==index && lastPlace==place && lastLimit==limit && lastAlpha==opacity &&
+        if(!Companion.Diagnostics && current==index && lastPlace==place && lastLimit==limit && lastAlpha==opacity &&
            lastBackground==background && Win.IsWindowVisible(view.Handle))return;
         Bitmap surface=art.Surface(place.Size,limit,background,index);
         if(!view.PaintAt(place,surface,opacity,current!=index)){Hide();return;}
@@ -379,16 +402,9 @@ internal sealed class Companion:ApplicationContext {
     private readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     private readonly Layer corner=new Layer(), logo=new Layer(), left=new Layer();
 
-
+    private readonly LayoutReader layout = new LayoutReader();
     private IntPtr owner;
-    private Rectangle rect,window,explorerArea;
-    private long nextExplorer;
-    private long deadline,pickerDeadline;
-    private bool picking;
     private string last="";
-    private int buttonY=-1,missed=0;
-    private Options previous;
-    private readonly Stopwatch uptime=Stopwatch.StartNew();
     private void Input(){
         try{
             string line;
@@ -411,13 +427,16 @@ internal sealed class Companion:ApplicationContext {
         last=text;
         try{Console.WriteLine(text);Console.Out.Flush();}catch{done=true;}
     }
-    private void Hide(string why){
+    private void Suppress(string why) {
         corner.Hide();left.Hide();logo.Hide();
-        if(timer.Interval!=155)timer.Interval=155;
-        if(owner!=IntPtr.Zero){EditorBox.Clear();ExplorerBox.Clear();}
-        nextExplorer=0;explorerArea=Rectangle.Empty;
-        owner=IntPtr.Zero;rect=Rectangle.Empty;window=Rectangle.Empty;deadline=0;missed=0;buttonY=-1;pickerDeadline=0;picking=false;
+        if (timer.Interval != 90) timer.Interval = 90;
         Report(why);
+    }
+    private void Hide(string why) {
+        if (owner != IntPtr.Zero) layout.Invalidate();
+        owner = IntPtr.Zero;
+        Suppress(why);
+        timer.Interval = 155;
     }
     // Reserve space for the center logo and shortcuts in an empty editor.
     internal static int FitCorner(Rectangle area,Rectangle logoRect,int shortcutTop,int rows,
@@ -457,52 +476,38 @@ internal sealed class Companion:ApplicationContext {
         layer.Draw(fg,area,place,limit,Color.Transparent,alpha);
     }
 
-
     private void Refresh(){
-        if(done){timer.Stop();Hide("stopped");corner.Dispose();left.Dispose();logo.Dispose();ExitThread();return;}
+        if(done){timer.Stop();layout.Dispose();Hide("stopped");corner.Dispose();left.Dispose();logo.Dispose();ExitThread();return;}
         var o=opts;
         if(o==null){if(last!="hidden")Hide("hidden");return;}
         IntPtr fg=Win.GetForegroundWindow();
         if(fg!=owner || owner==IntPtr.Zero){
             if(owner!=IntPtr.Zero)Hide("waiting");
             string why=Win.CheckCode(fg,o.pid);
-            if(why!=null){Report(why);return;}
+            if(why!=null){if(timer.Interval!=180)timer.Interval=180;Report(why);return;}
             owner=fg;
         }
         if(!Win.IsWindowVisible(fg)||Win.IsIconic(fg)){Hide("background");return;}
         Rectangle bounds=Win.Bounds(fg);
-        long now=uptime.ElapsedMilliseconds;
-        bool wantsExplorer=o.left!="off";
-        bool layoutChange=false;
-        if(wantsExplorer&&(previous!=o||window.Size!=bounds.Size||now>=nextExplorer)){
-            var surface=ExplorerBox.Read(fg);
-            var oldArea=explorerArea;
-            explorerArea=surface.IsEmpty?Rectangle.Empty:Rectangle.Intersect(surface,bounds);
-            layoutChange=oldArea.Size!=explorerArea.Size;
-            nextExplorer=uptime.ElapsedMilliseconds+(explorerArea.IsEmpty?500:layoutChange?85:250);
-        }else if(wantsExplorer&&window.Location!=bounds.Location&&!explorerArea.IsEmpty){
-            explorerArea.Offset(bounds.X-window.X,bounds.Y-window.Y);
-        }else if(!wantsExplorer){
-            if(nextExplorer!=0)ExplorerBox.Clear();
-            nextExplorer=0;explorerArea=Rectangle.Empty;
+        bool wantsExplorer = o.left != "off";
+        bool wantsEditor = o.corner != "off" || o.center != "off";
+        bool timedOut;
+        var position = layout.Poll(fg, bounds, wantsEditor, wantsExplorer,
+            o.center != "off", o.buttons != 0, out timedOut);
+        if (timedOut) {
+            Suppress("layout-timeout");
+            done = true;
+            return;
         }
-        if(o.center=="off" && o.corner=="off"){
-            // Explorer-only sessions do not need to query the editor accessibility tree.
-            if(deadline!=0)EditorBox.Clear();
-            rect=Rectangle.Empty;missed=0;buttonY=-1;deadline=0;
-        }else if(window.Size!=bounds.Size||previous!=o||layoutChange||now>=deadline){
-            var oldRect=rect;
-            var box=EditorBox.Read(fg);
-            if(!box.IsEmpty){rect=Rectangle.Intersect(box,bounds);missed=0;}
-            else{missed++;rect=Rectangle.Empty;}
-            buttonY=(!rect.IsEmpty&&o.center!="off"&&o.buttons!=0)?EditorBox.FirstActionTop(rect):-1;
-            deadline=uptime.ElapsedMilliseconds+(missed>0?Math.Min(missed*240,1800):oldRect.Size!=rect.Size?90:360);
-        }else if(bounds.Location!=window.Location&&!rect.IsEmpty){
-            rect.Offset(bounds.X-window.X,bounds.Y-window.Y);
-            if(buttonY>=0)buttonY+=bounds.Y-window.Y;
-        }
-        previous=o;
-        window=bounds;
+        if (position == null) { Suppress("waiting"); return; }
+        var rect = position.Editor;
+        var explorerArea = position.Explorer;
+        int buttonY = position.ButtonY;
+        bool picking = position.Picker;
+        int dx = bounds.X - position.Source.Window.X, dy = bounds.Y - position.Source.Window.Y;
+        if (!rect.IsEmpty) rect.Offset(dx, dy);
+        if (!explorerArea.IsEmpty) explorerArea.Offset(dx, dy);
+        if (buttonY >= 0) buttonY += dy;
         bool canEdit=rect.Width>=100&&rect.Height>=115;
         if(Win.GetForegroundWindow()!=fg||opts!=o){Hide("waiting");return;}
         corner.Use(o.corner, canEdit);
@@ -521,10 +526,6 @@ internal sealed class Companion:ApplicationContext {
         double dpi=1;
         try{dpi=Math.Max(.75,Win.GetDpiForWindow(fg)/96.0);}catch(EntryPointNotFoundException){}
         double scale=o.zoom*dpi;
-        if(canEdit && logo.Key!="off" && now>=pickerDeadline){
-            picking=EditorBox.InPicker(fg,rect);
-            pickerDeadline=now+155;
-        }else if(!canEdit || logo.Key=="off"){pickerDeadline=0;picking=false;}
         var logoRect=Rectangle.Empty;
         int shortcutTop=-1;
         if(canEdit&&logo.Key!="off"&&!picking){
@@ -550,7 +551,9 @@ internal sealed class Companion:ApplicationContext {
         }else logo.Hide();
         if(canEdit)DrawCorner(corner,fg,rect,logoRect,shortcutTop,o,scale);
         ExplorerBox.Draw(left,fg,explorerArea,o.leftSize,scale,o.leftDim,o.leftAlpha);
-        int delay=Math.Max(10,Math.Min((o.dim||o.leftDim)?70:100,Math.Min(left.Next,Math.Min(corner.Next,logo.Next))));
+        bool hover = (o.dim && corner.Index >= 0) || (o.leftDim && left.Index >= 0);
+        int delay = Math.Max(10, Math.Min(hover ? 90 : 145,
+            Math.Min(left.Next, Math.Min(corner.Next,logo.Next))));
         if(timer.Interval!=delay)timer.Interval=delay;
         if(corner.Invalid || logo.Invalid || left.Invalid){
             Report("invalid-image");return;

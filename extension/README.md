@@ -1,8 +1,32 @@
 # vscode-stickers
 
+## Quick start
+
+Windows 10 or 11 x64 · VS Code desktop 1.90 or later · English and Traditional Chinese
+
+- Extract the entire ZIP and run `Install.cmd`, or open **Extensions → … → Install from VSIX…** and select the VSIX. For SSH or WSL, install on the local Windows machine.
+- Press `Ctrl+Shift+P` and run **vscode-stickers: Open Sticker Gallery**. Select a position and a sticker, click **Apply**, then close the gallery.
+- For the center sticker, select the light or dark theme included with the extension and close every editor tab, including Welcome.
+- To pause all stickers or retry after a timeout, run **vscode-stickers: Pause or Resume All Stickers**. Your settings and images are preserved.
+
+The extension follows the VS Code display language. Chinese locales use Traditional Chinese. Other locales use English. Run **Configure Display Language** to switch.
+
+## Customize and share
+
+- **Stickers** lets you import PNG, JPG, GIF and APNG files up to 8 MiB each. Click **Sticker folder** to add files directly, then refresh the gallery. Explorer and Corner support opacity and dim on hover.
+- **Palette** saves separate sets of 15 colors for Light and Dark. **Folder Icons** accepts still PNG and JPEG files. Named rules take priority over the default.
+- **Share** exports selected colors, rules and stickers in a `.skytheme` file. Review the included images, metadata and names before sharing. Import previews the file before applying changes. **Undo last import** restores settings during the current session and keeps new stickers.
+- With a sticker theme active, use `Ctrl+Alt+7` for the gallery, `Ctrl+Alt+8` to switch themes and `Ctrl+Alt+9` to toggle the corner sticker.
+
+The package includes an unsigned Windows helper. Check the SHA-256 hashes in the release before installing. After an update, save your work and run `Developer: Reload Window` if VS Code still shows the previous version.
+
+## 使用指南
+
 在 VS Code 裡配置動態貼圖、調整晴空與夜空配色，並為常用資料夾指定圖示。可以將喜歡的搭配匯出為一份 `.skytheme` 主題檔。
 
 **適用環境**　Windows 10 或 11 x64，VS Code 桌面版 1.90 以上。
+
+介面跟隨 VS Code 顯示語言。中文環境顯示繁體中文，其他語言顯示英文。要切換時，從命令選擇區執行 **Configure Display Language**。
 
 ## 安裝與更新
 
@@ -47,6 +71,8 @@
 - 每份主題檔上限 128 MiB，最多 512 張貼圖。
 
 ## 看不到貼圖時
+
+定位超過 6 秒沒有回應時，浮圖會自動暫停。按 Ctrl + Shift + P，執行 **vscode-stickers: 暫停或恢復所有浮圖** 即可重試。平常也能用這個指令暫停全部貼圖，保留選圖、配色與圖示。
 
 先關閉圖庫，讓 VS Code 視窗回到前景，確認該位置已啟用。若只有中央未出現，請檢查主題和分頁。圖片更換後可以執行 **vscode-stickers: 重新整理貼圖**。
 

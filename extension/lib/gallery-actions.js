@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 function createActions({ api, lib, settings, palette, art, catalog, transfer, warn }, gallery) {
   async function refresh({ select, background = false } = {}) {
@@ -17,28 +18,28 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
     const files = await catalog.choose();
     if (!files.length || !current()) return;
     const { added, skips } = await lib.copy(files);
-    if (skips.length) warn('已略過 ' + skips.length + ' 個檔案。' + skips.slice(0, 3).join('、'));
+    if (skips.length) warn(msg('skipped', skips.length, skips.slice(0, 3).join(msg('separator'))));
     if (!added.length) return;
     await refresh({ select: added[0] });
     if (!current()) return;
     if (!gallery.visible) gallery.open();
     gallery.send('imported', {
       pick: added[0],
-      note: '已匯入 ' + added.length + ' 張，選好位置後即可套用',
+      note: msg('imported', added.length),
     });
   }
 
   async function pickIcon(slot, current) {
-    if (!['closed', 'open'].includes(slot)) throw new Error('無效的圖示位置。');
+    if (!['closed', 'open'].includes(slot)) throw new Error(msg('invalidSlot'));
     const files = await catalog.choose(true);
     if (!current()) return;
     if (!files.length) return gallery.send('iconPicked', { slot });
     const { added } = await lib.copy(files);
-    if (!added.length) throw new Error('無法匯入圖片，請確認格式與檔案大小。');
+    if (!added.length) throw new Error(msg('importFailed'));
     await refresh();
     const image = lib.items.get(added[0]);
     if (!image || image.motion || !/\.(png|jpe?g)$/i.test(image.file)) {
-      throw new Error('資料夾圖示請用靜態 PNG 或 JPG，動圖可以在貼圖圖庫使用。');
+      throw new Error(msg('staticOnly'));
     }
     if (current()) gallery.send('iconPicked', { slot, id: image.id });
   }
@@ -51,9 +52,7 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
       result = {
         error: true,
         discard: message.op === 'read',
-        note: error.code
-          ? '無法存取主題或設定，請確認檔案位置與寫入權限。'
-          : error.message || '主題操作失敗。',
+        note: error.code ? msg('themeAccess') : error.message || msg('themeFailed'),
       };
     }
     if (!current()) return transfer.dispose();
@@ -65,12 +64,12 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
 
   async function savePalette({ mode, colors, op }, current) {
     if (!['light', 'dark'].includes(mode) || !['apply', 'reset'].includes(op)) {
-      throw new Error('無效的配色選項。');
+      throw new Error(msg('invalidPalette'));
     }
     await palette.save(mode, colors, op === 'reset');
     if (op === 'apply') await settings.theme(mode);
-    const name = mode === 'dark' ? '夜空' : '晴空';
-    const note = op === 'reset' ? '已還原這個模式的配色。' : '已套用到' + name + '。';
+    const name = mode === 'dark' ? msg('dark') : msg('light');
+    const note = op === 'reset' ? msg('paletteReset') : msg('paletteApplied', name);
     if (current()) gallery.send('paletteSaved', { mode, palette: palette.summary(), note });
   }
 
@@ -79,9 +78,9 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
     const custom = result.rows.length || result.back;
     await settings.iconTheme(custom ? 'custom' : result.base);
     if (!current()) return;
-    let note = '已還原內建資料夾圖示。';
-    if (result.rows.length) note = '已套用至檔案總管。';
-    else if (result.back) note = '已套用匯入的資料夾底圖。';
+    let note = msg('iconsReset');
+    if (result.rows.length) note = msg('appliedExplorer');
+    else if (result.back) note = msg('importedBase');
     gallery.send('artSaved', { folders: gallery.appearance().folders, note });
   }
 
@@ -115,7 +114,7 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
           break;
         case 'refresh':
           await refresh();
-          note = '已重新整理';
+          note = msg('refreshedShort');
           break;
         case 'theme':
           await settings.theme(message.value);
@@ -135,9 +134,7 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
       if (current()) gallery.send('done', { forAction: action, note });
     } catch (error) {
       if (!current()) return;
-      note = error.code
-        ? '設定或圖片無法寫入，請確認檔案權限。'
-        : error.message || '操作失敗，請檢查檔案及使用者設定。';
+      note = error.code ? msg('writeFailed') : error.message || msg('checkSettings');
       if (action === 'transfer') {
         gallery.send('transferResult', { error: true, canUndo: transfer.canUndo(), note });
       } else {

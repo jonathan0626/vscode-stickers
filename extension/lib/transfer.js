@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -9,9 +10,9 @@ const { load, write, collect, parts, token, leaf, ok, regular } = require('./the
 const { allTokens } = require('./folder-art');
 
 const filters = { 'Sky Theme': ['skytheme'] };
-const expired = '預覽已過期，請重新選擇檔案。';
-const conflict = '匯入後設定有變動，為保留新調整，請改用先前匯出的主題檔。';
-const rollbackFailed = '有設定無法復原，請檢查設定檔與目錄的寫入權限。';
+const expired = msg('expired');
+const conflict = msg('conflict');
+const rollbackFailed = msg('rollback');
 
 // Send only display data and images for the previewed positions, never a local path.
 function overview({ meta, data, bytes, images }) {
@@ -63,7 +64,7 @@ function overview({ meta, data, bytes, images }) {
 
 async function checkDirectory(dir) {
   const st = await fs.lstat(dir);
-  ok(st.isDirectory() && !st.isSymbolicLink(), '請使用一般本機圖片資料夾。');
+  ok(st.isDirectory() && !st.isSymbolicLink(), msg('localFolder'));
 }
 
 // Never replace a previous file. A collision is reusable only for identical bytes.
@@ -106,7 +107,7 @@ async function removeCreated(created) {
       if (error.code !== 'ENOENT') failed = true;
     }
   }
-  ok(!failed, '已復原設定，但部分新增檔案無法移除，請檢查圖庫。');
+  ok(!failed, msg('cleanupFailed'));
 }
 
 async function addStickers(lib, s, data, created, check) {
@@ -132,11 +133,11 @@ async function addStickers(lib, s, data, created, check) {
         break;
       }
     }
-    ok(available.has(key), '同名貼圖過多，請先整理圖庫。');
+    ok(available.has(key), msg('nameConflict'));
   }
   if (created.length) await lib.scan();
   for (const [key, id] of available)
-    ok(lib.items.get(id)?.rev === key.slice(0, 20), '無法載入新增的貼圖。');
+    ok(lib.items.get(id)?.rev === key.slice(0, 20), msg('addedMissing'));
   return available;
 }
 
@@ -248,7 +249,7 @@ async function applyPictures({ lib, set, source, ns }, s, ids, journal) {
       return;
     }
     const item = lib.items.get(ids.get(ref));
-    ok(item, '找不到要套用的圖片。');
+    ok(item, msg('missingImage'));
     if (source === 'fan' && item.user) {
       await update(name + 'File', item.file);
       await update(name + 'Sticker', 'custom');
@@ -281,7 +282,7 @@ async function applyFolders({ art, iconTheme, choices }, f, data, created, journ
   await fs.mkdir(art.directory, { recursive: true });
   await checkDirectory(art.directory);
   for (const key of allTokens(pack)) {
-    ok(await put(art.directory, key, data.get(key), key, created), '本機圖示快取與預期內容不同。');
+    ok(await put(art.directory, key, data.get(key), key, created), msg('iconMismatch'));
   }
   await journal.track(journal.folderSettings, async () => {
     await art.replace(pack);
@@ -352,25 +353,25 @@ async function save(env, message, check) {
           (message.scope === 'mine' && item.user)
       )
       .map(({ id, rev }) => [id, rev]);
-    ok(equal(message.snapshot, { positions, images }), '圖庫或位置已變更，請重新確認匯出內容。');
+    ok(equal(message.snapshot, { positions, images }), msg('checkExport'));
   }
   const bundle = await collect(env, message);
   check();
   const file = await api.window.showSaveDialog({
-    title: '匯出整套主題',
-    saveLabel: '儲存主題檔',
+    title: msg('exportTheme'),
+    saveLabel: msg('saveTheme'),
     filters,
     defaultUri: api.Uri.file(path.join(homedir(), 'Documents', leaf(bundle.meta.title) + '.skytheme')),
   });
-  if (!file) return { note: '已取消匯出。' };
+  if (!file) return { note: msg('exportCanceled') };
   check();
-  ok(file.scheme === 'file', '請選擇本機位置。');
+  ok(file.scheme === 'file', msg('localDestination'));
   await write(file.fsPath, bundle.buffers);
   const size =
     bundle.bytes < 1048576
       ? Math.ceil(bundle.bytes / 1024) + ' KiB'
       : (bundle.bytes / 1048576).toFixed(2) + ' MiB';
-  return { note: '已匯出 ' + path.basename(file.fsPath) + ' · ' + size, saved: true };
+  return { note: msg('exported', path.basename(file.fsPath), size), saved: true };
 }
 
 function createTransfer(env) {
@@ -389,31 +390,31 @@ function createTransfer(env) {
   async function read(check) {
     pending = undefined;
     const files = await env.api.window.showOpenDialog({
-      title: '匯入整套主題',
-      openLabel: '預覽主題檔',
+      title: msg('importTheme'),
+      openLabel: msg('previewTheme'),
       filters,
       canSelectFiles: true,
       canSelectMany: false,
       canSelectFolders: false,
     });
-    if (!files?.length) return { discard: true, note: '已取消選擇。' };
+    if (!files?.length) return { discard: true, note: msg('canceled') };
     check();
-    ok(files.length === 1 && files[0]?.scheme === 'file', '請選擇單一本機檔案。');
+    ok(files.length === 1 && files[0]?.scheme === 'file', msg('singleFile'));
     const bundle = await load(files[0].fsPath);
     check();
     const nonce = randomBytes(12).toString('hex');
     const incoming = overview(bundle);
     pending = { meta: bundle.meta, data: bundle.data, nonce };
-    return { incoming, nonce, note: '預覽中，尚未更改設定。' };
+    return { incoming, nonce, note: msg('reviewing') };
   }
 
   async function run(message) {
-    ok(message && typeof message.op === 'string', '無法辨識這項操作。');
+    ok(message && typeof message.op === 'string', msg('unknown'));
     if (message.op === 'close') {
       dispose();
       return { dismiss: true };
     }
-    ok(!busy, '正在處理主題，請稍候。');
+    ok(!busy, msg('busy'));
     busy = true;
     const current = session;
     const check = () => ok(current === session, expired);
@@ -428,23 +429,23 @@ function createTransfer(env) {
           const selection = parts(message.parts);
           ok(
             selection.every((key) => pending.meta[key]),
-            '請選擇主題檔內的項目。'
+            msg('chooseIncluded')
           );
           const { title } = pending.meta;
           undo = await commit(env, pending, selection, check);
           pending = undefined;
-          return { note: '已套用「' + title + '」。切回編輯器即可查看。', applied: selection };
+          return { note: msg('appliedTheme', title), applied: selection };
         }
         case 'undo': {
-          ok(undo, '沒有可復原的匯入。');
+          ok(undo, msg('nothingToUndo'));
           await undo.restore({ undo: true });
           const applied = undo.selection;
           undo = undefined;
           pending = undefined;
-          return { note: '已復原匯入前的外觀。新貼圖保留在圖庫裡。', applied };
+          return { note: msg('undone'), applied };
         }
         default:
-          throw Error('無法辨識這項操作。');
+          throw Error(msg('unknown'));
       }
     } finally {
       busy = false;

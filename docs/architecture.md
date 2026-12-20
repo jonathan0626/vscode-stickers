@@ -32,6 +32,24 @@ flowchart LR
 4. The host recomputes placement when focus, tabs, configuration or gallery visibility changes. An unchanged placement needs no new pipe write. Closing the extension ends the helper's input.
 5. A `show` message contains 19 space-separated fields, including its verb and two reserved fields. The native helper checks the packet, resolves a local image key and decodes only visible placements. `hide` suppresses drawing and `quit` stops the helper.
 
+## Window isolation
+
+The helper tracks the foreground Code window by handle. Each sticker is an independent, click-through popup with no Win32 owner. This keeps the helper and VS Code on separate input queues.
+
+[LayoutReader.cs](../extension/native/LayoutReader.cs) confines UI Automation calls to one background MTA thread. The drawing thread reads immutable snapshots, rejects stale positions and never waits for a probe. If a probe takes six seconds, the helper hides its windows and exits. The extension waits for an explicit retry before starting another helper.
+
+## Resource use
+
+- Activation reads the bundled image index and checks only the user files needed for the three positions. Opening the gallery, refreshing it or working with a theme file can trigger a full scan.
+- The gallery drops offscreen thumbnails and closes the preview decoder after 3.5 seconds away. It keeps at most 2 MiB of compressed data for the selected animation. Changing the selection or image revision clears that cache.
+- The native helper stops measuring the layout while hidden. After 15 seconds the host closes the helper, releasing its decoded frames and Windows resources. Returning to the editor starts it on demand.
+
+## Display language
+
+VS Code resolves the manifest labels using [package.nls.json](../extension/package.nls.json) and [package.nls.zh.json](../extension/package.nls.zh.json). The host uses `vscode.env.language` to select the matching English or Traditional Chinese strings in [l10n](../extension/l10n). The gallery loads its labels and messages on first use. Only bundled labels are inserted into HTML. Image and rule names remain data.
+
+Theme IDs retain their original values so existing settings, palette overrides and shortcuts survive a language change. The exported theme format is language independent.
+
 ## Theme files and recovery
 
 A v1 file contains the `SKYTHEME` signature, a little-endian 32-bit metadata length, UTF-8 JSON, image bytes and a SHA-256 digest. The digest checks integrity. It does not authenticate the sender.

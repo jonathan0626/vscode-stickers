@@ -73,8 +73,13 @@ try {
     if ($LASTEXITCODE) { throw 'JavaScript tests failed' }
 
     $overlay = Join-Path $stage 'SkyOverlay.exe'
-    & $compiler @flags '/target:winexe' "/out:$overlay" extension\native\Overlay.cs extension\native\Picture.cs
+    & $compiler @flags '/target:winexe' "/out:$overlay" extension\native\Overlay.cs extension\native\Picture.cs extension\native\LayoutReader.cs
     if ($LASTEXITCODE) { throw 'Could not compile the overlay' }
+    $isolation = Join-Path $stage 'IsolationTest.exe'
+    & $compiler @flags '/target:exe' '/main:IsolationTests' "/out:$isolation" tests\Isolation.cs extension\native\Overlay.cs extension\native\Picture.cs extension\native\LayoutReader.cs
+    if ($LASTEXITCODE) { throw 'Could not compile isolation tests' }
+    & $isolation
+    if ($LASTEXITCODE) { throw 'Overlay isolation checks failed' }
     foreach ($test in 'Focus', 'Explorer', 'Frames') {
         $runner = Join-Path $stage ($test + 'Test.exe')
         & $compiler @flags '/target:exe' "/out:$runner" "tests\$test.cs"
@@ -84,8 +89,9 @@ try {
     }
 
     $template = Get-Content -Raw -Encoding utf8 -LiteralPath 'packaging/extension.vsixmanifest'
+    $strings = Get-Content -Raw -Encoding utf8 -LiteralPath 'extension/package.nls.json' | ConvertFrom-Json
     $manifest = $template.Replace('@@VERSION@@', $version).Replace(
-        '@@DESCRIPTION@@', [Security.SecurityElement]::Escape($spec.description))
+        '@@DESCRIPTION@@', [Security.SecurityElement]::Escape($strings.description))
     $meta = ([xml]$manifest).PackageManifest.Metadata
     if ($spec.name -ne $meta.Identity.Id -or $spec.publisher -ne $meta.Identity.Publisher -or
         $spec.displayName -ne $meta.DisplayName -or $version -ne $meta.Identity.Version) {

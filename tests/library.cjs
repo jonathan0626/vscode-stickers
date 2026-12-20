@@ -44,6 +44,12 @@ async function testLibrary(library, png) {
   await fs.writeFile(file('invalid.png'), 'invalid');
 
   const read = fs.readFile;
+  const stat = fs.lstat;
+  const checks = [];
+  fs.lstat = async (f, ...args) => {
+    checks.push(path.basename(f));
+    return stat(f, ...args);
+  };
   const reads = [];
   fs.readFile = async (f, ...args) => {
     reads.push(path.basename(f));
@@ -53,10 +59,12 @@ async function testLibrary(library, png) {
     await library.scan([]);
     assert.equal(library.items.size, 2);
     assert.deepEqual(reads, []);
+    assert.deepEqual(checks, []);
 
     const id = 'user/10.png';
     await library.scan([id, id, 'user/../../outside.png', 'sample/whale.png']);
     assert.deepEqual(reads, ['10.png']);
+    assert.deepEqual(checks, ['10.png']);
     assert.equal(library.items.size, 3);
     await library.scan();
     assert.equal(library.items.size, 42);
@@ -79,6 +87,7 @@ async function testLibrary(library, png) {
     assert.equal(library.bad.length, 0);
   } finally {
     fs.readFile = read;
+    fs.lstat = stat;
   }
   console.log('PASS. Index, selective startup, sorted scan, cache, invalid files and replacement.');
 }

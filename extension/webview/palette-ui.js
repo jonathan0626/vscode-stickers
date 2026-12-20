@@ -17,27 +17,27 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
     syntax: ['comment', 'keyword', 'string', 'func', 'number', 'type'],
   };
   const labels = {
-    editor: '編輯區',
-    sidebar: '側欄',
-    title: '標題列',
-    activity: '活動列',
-    status: '狀態列',
-    text: '文字',
-    accent: '強調色',
-    terminal: '終端機',
-    selection: '選取範圍',
-    comment: '註解',
-    keyword: '關鍵字',
-    string: '字串',
-    func: '函式',
-    number: '數字',
-    type: '型別',
+    editor: msg('editor'),
+    sidebar: msg('sideBar'),
+    title: msg('titleBar'),
+    activity: msg('activityBar'),
+    status: msg('statusBar'),
+    text: msg('text'),
+    accent: msg('accent'),
+    terminal: msg('terminal'),
+    selection: msg('selection'),
+    comment: msg('comment'),
+    keyword: msg('keyword'),
+    string: msg('string'),
+    func: msg('function'),
+    number: msg('number'),
+    type: msg('type'),
   };
   const palettes = {
     dark: [
-      ['夜空', source.defaults.dark],
+      [msg('dark'), source.defaults.dark],
       [
-        '薰衣草',
+        msg('lavender'),
         {
           editor: '#221F38',
           sidebar: '#2D2949',
@@ -57,7 +57,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
         },
       ],
       [
-        '深海',
+        msg('ocean'),
         {
           editor: '#09252D',
           sidebar: '#10333F',
@@ -77,7 +77,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
         },
       ],
       [
-        '黑糖',
+        msg('mocha'),
         {
           editor: '#291F23',
           sidebar: '#35282C',
@@ -98,9 +98,9 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
       ],
     ],
     light: [
-      ['晴空', source.defaults.light],
+      [msg('light'), source.defaults.light],
       [
-        '櫻花',
+        msg('blossom'),
         {
           editor: '#FFFBFD',
           sidebar: '#FCEEF5',
@@ -120,7 +120,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
         },
       ],
       [
-        '薄荷',
+        msg('mint'),
         {
           editor: '#F9FFFC',
           sidebar: '#E3F8F0',
@@ -140,7 +140,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
         },
       ],
       [
-        '奶茶',
+        msg('milkTea'),
         {
           editor: '#FFFCF4',
           sidebar: '#F8F0DF',
@@ -248,7 +248,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
     const contrast = ratio(v.text, v.editor);
     info(
       'contrast',
-      '文字對比 ' + contrast.toFixed(1) + ' : 1' + (contrast < 4.5 ? '　偏低' : ''),
+      msg('contrast', contrast.toFixed(1)) + (contrast < 4.5 ? msg('low') : ''),
       contrast < 4.5
     );
     $('colorBar').replaceChildren();
@@ -289,16 +289,12 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
       btn.setAttribute('aria-pressed', String(k === part));
     }
     $('paletteApply').disabled = busy;
-    $('paletteApply').textContent = busy ? '儲存中…' : '套用至' + (mode === 'light' ? '晴空' : '夜空');
+    $('paletteApply').textContent = busy ? msg('saving') : msg('applyPalette', msg(mode));
     $('paletteReset').disabled = busy;
     $('discard').disabled = busy || !dirty();
     info(
       'paletteStatus',
-      dirty()
-        ? '預覽中，尚未更改 VS Code。'
-        : source.edited[mode]
-          ? '已儲存自訂配色。'
-          : '可從上方色票開始，或點選色塊調整。'
+      dirty() ? msg('previewPalette') : source.edited[mode] ? msg('savedPalette') : msg('paletteHint')
     );
   }
   function fields() {
@@ -341,7 +337,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
     if (!/^[\dA-F]{6}$/.test(s)) {
       $('hex').setAttribute('aria-invalid', 'true');
       $('paletteApply').disabled = true;
-      info('paletteStatus', '請輸入六位色碼，例如 #91D6FF。', true);
+      info('paletteStatus', msg('invalidHex'), true);
       return;
     }
     col()[part] = '#' + s;

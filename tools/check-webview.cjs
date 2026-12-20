@@ -8,7 +8,8 @@ const { preview } = require('./preview.cjs');
 const output = path.resolve(__dirname, '../.build');
 const screenshots = process.argv.includes('--screenshots');
 
-async function verify(browser, width, light) {
+async function verify(browser, width, light, language) {
+  const zh = language === 'zh-tw';
   const viewport = { width, height: 880 };
   const page = await browser.newPage({ viewport, deviceScaleFactor: width === 1180 ? 1.5 : 1 });
   page.setDefaultTimeout(4000);
@@ -45,19 +46,58 @@ async function verify(browser, width, light) {
         .filter((el) => el.getBoundingClientRect().right > width + 1)
         .map((el) => el.id || el.className || el.tagName);
     });
-    const dest = path.join(output, `${width}-${name}.png`);
+    const dest = path.join(output, `${language}-${width}-${name}.png`);
     await page.screenshot({ path: dest, fullPage: true, animations: 'disabled' });
     assert.deepEqual(overflow, [], `${name} ${width} elements outside viewport: ${overflow.join(',')}`);
-    if (screenshots && width === 1180 && (!light || name === 'gallery')) {
+    if (screenshots && !zh && width === 1180 && (!light || name === 'gallery')) {
       const suffix = light ? '-light' : '';
       fs.copyFileSync(dest, path.resolve(__dirname, '../docs/' + name + suffix + '.png'));
     }
   }
 
-  await page.setContent(preview({ light, demo: false }));
+  // Provide a secure origin for WebCodecs without connecting to a server.
+  const url = 'https://gallery.test/';
+  await page.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await page.goto(url);
+  const checkDecoder = width === 1180 && !light && !zh;
+  if (checkDecoder) {
+    assert.ok(await page.evaluate(() => !!window.ImageDecoder));
+    await page.evaluate(() => {
+      const read = window.fetch.bind(window);
+      const close = ImageDecoder.prototype.close;
+      window.previewStats = { reads: 0, releases: 0 };
+      window.fetch = (...args) => {
+        window.previewStats.reads++;
+        return read(...args);
+      };
+      ImageDecoder.prototype.close = function () {
+        window.previewStats.releases++;
+        return close.call(this);
+      };
+    });
+  }
+  await page.setContent(preview({ light, demo: false, language }));
+  assert.equal(await page.locator('html').getAttribute('lang'), zh ? 'zh-Hant' : 'en');
+  const applied = () =>
+    page.waitForFunction(
+      (label) => document.getElementById('apply').textContent.includes(label),
+      zh ? '已選' : 'Set for'
+    );
   await page.waitForSelector('#large img, #large canvas');
   await pressed('[data-pos="corner"]');
   await capture('gallery');
+  if (checkDecoder) {
+    await page.waitForSelector('#large canvas');
+    await page.evaluate(() => (window.firstCanvas = document.querySelector('#large canvas')));
+    await tab('palette');
+    await page.waitForFunction(() => window.previewStats.releases === 1, null, { timeout: 9000 });
+    await tab('gallery');
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#large canvas');
+      return canvas && canvas !== window.firstCanvas;
+    });
+    assert.deepEqual(await page.evaluate(() => window.previewStats), { reads: 1, releases: 1 });
+  }
   await click('#focusMode');
   await pressed('#focusMode');
   await click('#focusMode');
@@ -66,24 +106,25 @@ async function verify(browser, width, light) {
   assert.equal(await page.locator('#apply').isEnabled(), false);
   assert.equal(await page.locator('#large').evaluate((el) => el.childElementCount), 0);
   await click('#reset');
-  await page.locator('#query').fill('鯨魚');
+  await page.locator('#query').fill(zh ? '鯨魚' : 'Whale');
   assert.equal(await page.locator('.tile[data-id]:visible').count(), 1);
   await click('#apply');
-  await page.waitForFunction(() => document.getElementById('apply').textContent.includes('已選'));
+  await applied();
   await click('[data-pos="center"]');
   await pressed('[data-pos="center"]');
   await click('#hide');
   await page.waitForSelector('#hide', { state: 'hidden' });
   await click('#apply');
-  await page.waitForFunction(() => document.getElementById('apply').textContent.includes('已選'));
+  await applied();
   await click('[data-pos="corner"]');
   await click('[data-filter="motion"]');
   await click('#apply');
-  await page.waitForFunction(() => document.getElementById('apply').textContent.includes('已選'));
+  await applied();
   await click('[data-pos="left"]');
   await pressed('[data-pos="left"]');
   await tab('palette');
-  await click('[data-scheme="' + (light ? '薄荷' : '薰衣草') + '"]');
+  const preset = zh ? (light ? '薄荷' : '薰衣草') : light ? 'Mint' : 'Lavender';
+  await click('[data-scheme="' + preset + '"]');
   await capture('palette');
   await page.locator('#hex').fill('bad');
   assert.equal(await page.locator('#paletteApply').isDisabled(), true);
@@ -109,7 +150,7 @@ async function verify(browser, width, light) {
   await tab('gallery');
   assert.deepEqual(issues, []);
   await page.close();
-  console.log('PASS Webview at ' + width + 'px (' + (light ? 'light' : 'dark') + ')');
+  console.log('PASS ' + language + ' webview at ' + width + 'px (' + (light ? 'light' : 'dark') + ')');
 }
 
 async function main() {
@@ -123,7 +164,7 @@ async function main() {
       [460, false],
       [320, true],
     ])
-      await verify(browser, width, light);
+      for (const language of ['en', 'zh-tw']) await verify(browser, width, light, language);
   } finally {
     await browser.close();
   }

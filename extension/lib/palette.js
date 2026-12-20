@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 const base = { light: require('../themes/blue.json'), dark: require('../themes/night.json') };
 const fields = {
   editor: 'editor.background',
@@ -27,7 +28,7 @@ const keys = Object.keys(defaults.dark);
 function clean(v) {
   const x = {};
   for (const k of keys) {
-    if (!hex(v?.[k])) throw Error('請填寫完整的六位 HEX 色碼。');
+    if (!hex(v?.[k])) throw Error(msg('hex'));
     x[k] = v[k].toUpperCase();
   }
   return x;
@@ -222,7 +223,7 @@ function createPalette(api, ctx) {
     edited: { light: !!ctx.globalState.get(store('light')), dark: !!ctx.globalState.get(store('dark')) },
   });
   async function save(mode, values, reset = false, force = false) {
-    if (!validMode(mode)) throw Error('無效的模式。');
+    if (!validMode(mode)) throw Error(msg('invalidMode'));
     const v = reset ? defaults[mode] : clean(values),
       target = modeName(mode);
     const old = ctx.globalState.get(store(mode)),
@@ -266,7 +267,7 @@ function createPalette(api, ctx) {
         else delete top[target];
         const value = Object.keys(top).length ? top : undefined;
         if (eq(value, original)) continue;
-        if (!eq(current(api, i), original)) throw Error('偵測到其他設定變更，請再試一次。');
+        if (!eq(current(api, i), original)) throw Error(msg('settingsChanged'));
         await api.workspace.getConfiguration(section).update(key, value, api.ConfigurationTarget.Global);
         rollback.push({ i, original, value });
       }

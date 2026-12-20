@@ -1,9 +1,9 @@
 {
   "name": "sky-stickers",
   "publisher": "sky-tools",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "displayName": "vscode-stickers",
-  "description": "在 VS Code 預覽及配置動態貼圖，自訂編輯器配色、資料夾圖示，並用 .skytheme 分享整套外觀。適用於 Windows x64。",
+  "description": "%description%",
   "keywords": ["stickers", "gif", "apng", "color theme", "file icons"],
   "homepage": "https://github.com/jonathan0626/vscode-stickers#readme",
   "bugs": { "url": "https://github.com/jonathan0626/vscode-stickers/issues" },
@@ -33,12 +33,14 @@
   "contributes": {
     "themes": [
       {
-        "label": "Sky Stickers · 晴空",
+        "id": "Sky Stickers · 晴空",
+        "label": "%theme.light%",
         "uiTheme": "vs",
         "path": "./themes/blue.json"
       },
       {
-        "label": "Sky Stickers · 夜空",
+        "id": "Sky Stickers · 夜空",
+        "label": "%theme.dark%",
         "uiTheme": "vs-dark",
         "path": "./themes/night.json"
       }
@@ -46,17 +48,17 @@
     "iconThemes": [
       {
         "id": "sky-stickers-folders",
-        "label": "vscode-stickers · 鯨魚資料夾",
+        "label": "%icons.folders%",
         "path": "./themes/folders.json"
       },
       {
         "id": "sky-stickers-all",
-        "label": "vscode-stickers · 滿滿鯨魚",
+        "label": "%icons.all%",
         "path": "./themes/all.json"
       },
       {
         "id": "sky-stickers-custom",
-        "label": "vscode-stickers · 自訂資料夾圖示",
+        "label": "%icons.custom%",
         "path": "./themes/custom-icon-theme.json",
         "_watch": true
       }
@@ -80,105 +82,116 @@
     ],
     "commands": [
       {
+        "command": "skyStickers.toggleOverlay",
+        "title": "%command.toggleOverlay%",
+        "category": "vscode-stickers"
+      },
+      {
         "command": "skyStickers.gallery",
-        "title": "開啟貼圖圖庫",
+        "title": "%command.gallery%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.center",
-        "title": "選擇空白畫面中央貼圖",
+        "title": "%command.center%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.import",
-        "title": "匯入貼圖",
+        "title": "%command.import%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.folder",
-        "title": "開啟貼圖資料夾",
+        "title": "%command.folder%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.refresh",
-        "title": "重新整理貼圖",
+        "title": "%command.refresh%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.settings",
-        "title": "開啟貼圖設定",
+        "title": "%command.settings%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.switchTheme",
-        "title": "切換晴空與夜空",
+        "title": "%command.switchTheme%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.toggle",
-        "title": "顯示或隱藏右下角貼圖",
+        "title": "%command.toggle%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.restore",
-        "title": "還原配色與圖示並隱藏浮圖",
+        "title": "%command.restore%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.palette",
-        "title": "開啟調色盤",
+        "title": "%command.palette%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.folders",
-        "title": "自訂資料夾圖示",
+        "title": "%command.folders%",
         "category": "vscode-stickers"
       },
       {
         "command": "skyStickers.exportTheme",
         "category": "vscode-stickers",
-        "title": "匯出整套主題"
+        "title": "%command.exportTheme%"
       },
       {
         "command": "skyStickers.importTheme",
         "category": "vscode-stickers",
-        "title": "匯入整套主題"
+        "title": "%command.importTheme%"
       },
       {
         "command": "skyStickers.chooseLeft",
         "category": "vscode-stickers",
-        "title": "預覽並更換檔案總管貼圖"
+        "title": "%command.chooseLeft%"
       },
       {
         "command": "skyStickers.toggleLeft",
         "category": "vscode-stickers",
-        "title": "顯示或隱藏檔案總管貼圖"
+        "title": "%command.toggleLeft%"
       },
       {
         "command": "skyStickers.moveToExplorer",
         "category": "vscode-stickers",
-        "title": "開啟 Explorer 並顯示底部貼圖"
+        "title": "%command.moveToExplorer%"
       }
     ],
     "configuration": {
       "title": "vscode-stickers",
       "properties": {
+        "skyStickers.overlayEnabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "%setting.overlayEnabled%"
+        },
         "skyStickers.showCorner": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "顯示右下角貼圖。[開啟貼圖圖庫](command:skyStickers.gallery) ｜ [匯入貼圖](command:skyStickers.import) ｜ [開啟貼圖資料夾](command:skyStickers.folder) ｜ [調色盤](command:skyStickers.palette) ｜ [自訂資料夾圖示](command:skyStickers.folders)　[匯出整套主題](command:skyStickers.exportTheme) · [匯入整套主題](command:skyStickers.importTheme)",
+          "markdownDescription": "%setting.showCorner%",
           "scope": "application"
         },
         "skyStickers.cornerSticker": {
           "type": "string",
           "default": "sample/penguin.gif",
-          "markdownDescription": "[從圖庫預覽及更換右下角貼圖](command:skyStickers.gallery)。匯入後會自動填入對應檔名。",
+          "markdownDescription": "%setting.cornerSticker%",
           "scope": "application"
         },
         "skyStickers.cornerSize": {
           "type": "integer",
           "default": 170,
-          "markdownDescription": "右下角貼圖的最長邊（像素）。空間不足時會自動縮小。",
+          "markdownDescription": "%setting.cornerSize%",
           "scope": "application",
           "minimum": 72,
           "maximum": 320
@@ -186,7 +199,7 @@
         "skyStickers.cornerOpacity": {
           "type": "integer",
           "default": 100,
-          "markdownDescription": "右下角貼圖的不透明度（%）。",
+          "markdownDescription": "%setting.cornerOpacity%",
           "scope": "application",
           "minimum": 10,
           "maximum": 100
@@ -194,19 +207,19 @@
         "skyStickers.dimOnHover": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "編輯時滑鼠移入貼圖範圍會暫時變淡。",
+          "markdownDescription": "%setting.dimOnHover%",
           "scope": "application"
         },
         "skyStickers.emptyEditorSticker": {
           "type": "string",
           "default": "sample/whale.png",
-          "markdownDescription": "[更換空白畫面中央貼圖](command:skyStickers.center)。搭配晴空或夜空配色才會顯示。設為 `off` 會恢復 VS Code 標誌。",
+          "markdownDescription": "%setting.emptyEditorSticker%",
           "scope": "application"
         },
         "skyStickers.emptyEditorSize": {
           "type": "integer",
           "default": 218,
-          "markdownDescription": "空白畫面中央的貼圖大小（像素）。",
+          "markdownDescription": "%setting.emptyEditorSize%",
           "scope": "application",
           "minimum": 100,
           "maximum": 256
@@ -214,19 +227,19 @@
         "skyStickers.showLeft": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "顯示檔案總管貼圖。[設定檔案總管貼圖](command:skyStickers.chooseLeft)",
+          "markdownDescription": "%setting.showLeft%",
           "scope": "application"
         },
         "skyStickers.leftSticker": {
           "type": "string",
           "default": "sample/whale.png",
-          "markdownDescription": "[預覽或更換檔案總管貼圖](command:skyStickers.chooseLeft)",
+          "markdownDescription": "%setting.leftSticker%",
           "scope": "application"
         },
         "skyStickers.leftSize": {
           "type": "integer",
           "default": 128,
-          "markdownDescription": "檔案總管貼圖的最大邊長，單位為 px。",
+          "markdownDescription": "%setting.leftSize%",
           "scope": "application",
           "minimum": 72,
           "maximum": 320
@@ -234,7 +247,7 @@
         "skyStickers.leftOpacity": {
           "type": "integer",
           "default": 100,
-          "markdownDescription": "檔案總管貼圖的不透明度百分比。",
+          "markdownDescription": "%setting.leftOpacity%",
           "scope": "application",
           "minimum": 10,
           "maximum": 100
@@ -242,7 +255,7 @@
         "skyStickers.leftDimOnHover": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "滑鼠移入檔案總管貼圖時變淡，方便選取檔案。",
+          "markdownDescription": "%setting.leftDimOnHover%",
           "scope": "application"
         }
       }

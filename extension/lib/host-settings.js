@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 const { id: customIcons } = require('./folder-art');
 
@@ -88,26 +89,26 @@ function createSettings(api, ctx, lib, art) {
     } else if (typeof key === 'string' && Object.hasOwn(sliders, key) && Number.isInteger(value)) {
       await set(key, bounded(key, value));
     } else {
-      throw new Error('無效的貼圖設定。');
+      throw new Error(msg('invalidSetting'));
     }
   }
 
   async function apply(target, id) {
     if (typeof target !== 'string' || !Object.hasOwn(stickers, target) || typeof id !== 'string') {
-      throw new Error('無效的貼圖位置。');
+      throw new Error(msg('invalidPosition'));
     }
-    if (id !== 'off' && !lib.items.has(id)) throw new Error('這張圖片已移走，請重新選擇。');
+    if (id !== 'off' && !lib.items.has(id)) throw new Error(msg('movedImage'));
     // Side overlays remember their last image while hidden. The center uses "off" directly.
     const [key] = stickers[target];
     if (target === 'center' || id !== 'off') await set(key, id);
     if (target !== 'center') await set(target === 'left' ? 'showLeft' : 'showCorner', id !== 'off');
 
-    if (id === 'off') return '已關閉此位置的貼圖';
-    if (target === 'left') return '已套用。離開圖庫後按 Ctrl + Shift + E 開啟 Explorer。';
+    if (id === 'off') return msg('hidden');
+    if (target === 'left') return msg('appliedLeft');
     if (target === 'center' && modeOf(themes, workbench().get('colorTheme')) === 'other') {
-      return '已記住選擇，請套用晴空或夜空主題';
+      return msg('needsTheme');
     }
-    return '已套用，離開圖庫即可查看';
+    return msg('applied');
   }
 
   // Back up exactly the scope we write. A workspace may override the effective theme.
@@ -123,7 +124,7 @@ function createSettings(api, ctx, lib, art) {
       await ctx.globalState.update(backup, undefined);
       return;
     }
-    if (typeof mode !== 'string' || !Object.hasOwn(options, mode)) throw new Error('無效的主題選項。');
+    if (typeof mode !== 'string' || !Object.hasOwn(options, mode)) throw new Error(msg('invalidTheme'));
     if (current === options[mode]) return;
     if (!owned) await ctx.globalState.update(backup, { defined: current !== undefined, value: current });
     await work.update(key, options[mode], global);

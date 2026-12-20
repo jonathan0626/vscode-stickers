@@ -294,7 +294,7 @@ internal sealed class StickerFrames : IDisposable {
         return FrameAt(time.Elapsed.TotalMilliseconds, out untilNext);
     }
     internal int FrameAt(double elapsed, out int untilNext){
-        if(frames.Count==1){untilNext=115;return 0;}
+        if(frames.Count==1){untilNext=180;return 0;}
         // Repeat playback of the entire original sticker. No interpolated poses.
         double position=elapsed%duration;
         int index=ends.BinarySearch(position);

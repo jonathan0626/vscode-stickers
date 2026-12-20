@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 const fs = require('node:fs');
 const { exts } = require('./library');
@@ -35,23 +36,23 @@ function createCatalog(api, lib, settings, warn) {
 
   async function choose(icon = false) {
     const files = await api.window.showOpenDialog({
-      title: icon ? '選擇資料夾圖示' : '匯入本機貼圖',
-      openLabel: icon ? '加入圖庫並預覽' : '匯入貼圖',
+      title: icon ? msg('chooseIcon') : msg('importLocal'),
+      openLabel: icon ? msg('addPreview') : msg('importStickers'),
       defaultUri: api.Uri.file(lib.dir),
       canSelectMany: !icon,
       canSelectFiles: true,
       canSelectFolders: false,
-      filters: icon ? { 靜態圖示: ['png', 'jpg', 'jpeg'] } : { 圖片與動圖: exts },
+      filters: icon ? { [msg('iconFilter')]: ['png', 'jpg', 'jpeg'] } : { [msg('imageFilter')]: exts },
     });
     if (!files?.length) return [];
     const local = files.filter((file) => file.scheme === 'file');
-    if (!local.length) throw new Error('請從這台電腦的資料夾選擇圖片。');
+    if (!local.length) throw new Error(msg('localImages'));
     return local.map((file) => file.fsPath);
   }
 
   async function openFolder() {
     await lib.init();
-    if (!(await api.env.openExternal(api.Uri.file(lib.dir)))) warn('無法開啟資料夾。' + lib.dir);
+    if (!(await api.env.openExternal(api.Uri.file(lib.dir)))) warn(msg('folderFailed', lib.dir));
   }
 
   function watch(onChange) {

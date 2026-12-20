@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 // v1: SKYTHEME | u32LE metadata size | UTF-8 JSON | concatenated images | SHA-256.
 // Only content IDs link the sections to images. No library path is serialized.
@@ -19,8 +20,8 @@ const MAX_IMAGES = 768;
 const MAX_STICKERS = 512;
 const SECTIONS = ['palette', 'folders', 'stickers'];
 const INVALID = /[\x00-\x1f\x7f\\/:*?"<>|\u202A-\u202E\u2066-\u2069]/;
-const TOO_LARGE = '主題超過 128 MiB 或 768 張圖片，請縮小貼圖範圍。';
-const BAD_IMAGE = '圖片遺失或超過 8 MiB，請重新選擇。';
+const TOO_LARGE = msg('oversizedTheme');
+const BAD_IMAGE = msg('imageMissing');
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const ext = (bytes) => (bytes[0] === 255 ? 'jpg' : bytes[0] === 71 ? 'gif' : 'png');
@@ -31,7 +32,7 @@ const size = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 const titleOK = (x) =>
   typeof x === 'string' && size(x.length, 1, 56) && x.trim() === x && !INVALID.test(x);
 
-function ok(value, message = '無法辨識這份主題檔，請重新匯出。') {
+function ok(value, message = msg('invalidFile')) {
   if (!value) throw Error(message);
 }
 
@@ -43,22 +44,22 @@ function leaf(name) {
       .trim()
       .slice(0, 90)
       .replace(/[\uD800-\uDBFF]$/, '')
-      .replace(/^[. ]+|[. ]+$/g, '') || '貼圖';
+      .replace(/^[. ]+|[. ]+$/g, '') || msg('sticker');
   return /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(\..*|$)/i.test(result) ? '_' + result : result;
 }
 
 function checked(bytes) {
-  ok(Buffer.isBuffer(bytes) && size(bytes.length, 1, MAX_IMG), '單張圖片不可超過 8 MiB。');
+  ok(Buffer.isBuffer(bytes) && size(bytes.length, 1, MAX_IMG), msg('imageLimit'));
   return inspect(bytes, 'image.' + ext(bytes));
 }
 
 // Read exactly the size we approved, even if another process grows or replaces the file.
 async function regular(file, max = MAX_IMG) {
   const st = await fs.lstat(file);
-  const message = max === MAX ? '請選擇 128 MiB 內的本機 .skytheme 檔。' : BAD_IMAGE;
+  const message = max === MAX ? msg('localTheme') : BAD_IMAGE;
   ok(st.isFile() && !st.isSymbolicLink() && size(st.size, 1, max), message);
   const handle = await fs.open(file, 'r');
-  const changed = '讀取時檔案有變動，請再試一次。';
+  const changed = msg('fileChanged');
   try {
     const data = Buffer.allocUnsafe(st.size);
     let offset = 0;
@@ -81,10 +82,10 @@ async function regular(file, max = MAX_IMG) {
 function parts(selection) {
   ok(
     obj(selection) && Object.keys(selection).every((k) => SECTIONS.includes(k) && bool(selection[k])),
-    '匯入或匯出選項有誤，請重新勾選。'
+    msg('invalidParts')
   );
   const selected = SECTIONS.filter((k) => Object.hasOwn(selection, k) && selection[k]);
-  ok(selected.length, '請至少勾選一個項目。');
+  ok(selected.length, msg('choosePart'));
   return selected;
 }
 
@@ -97,7 +98,7 @@ function validateStickers(s, images, needed) {
       bool(s.shown) &&
       bool(s.dim)
   );
-  ok(Array.isArray(s.list) && s.list.length <= MAX_STICKERS, '每份主題最多 512 張貼圖。');
+  ok(Array.isArray(s.list) && s.list.length <= MAX_STICKERS, msg('stickerLimit'));
   const used = new Set();
   const list = s.list.map((item) => {
     ok(
@@ -106,7 +107,7 @@ function validateStickers(s, images, needed) {
         item.name.length <= 100 &&
         images.has(item.key) &&
         !used.has(item.key),
-      '主題內的貼圖清單有誤。'
+      msg('invalidList')
     );
     used.add(item.key);
     needed.add(item.key);
@@ -116,7 +117,7 @@ function validateStickers(s, images, needed) {
     (s.corner === null || used.has(s.corner)) &&
       (s.center === null || used.has(s.center)) &&
       (!s.shown || s.corner !== null),
-    '主題缺少已選取的貼圖。'
+    msg('missingSelected')
   );
   const result = {
     corner: s.corner,
@@ -136,9 +137,9 @@ function validateStickers(s, images, needed) {
         bool(s.leftDim) &&
         size(s.leftSize, 72, 320) &&
         size(s.leftOpacity, 10, 100),
-      '缺少檔案區貼圖或設定格式錯誤。'
+      msg('invalidExplorer')
     );
-    ok([undefined, 'editor', 'explorer'].includes(s.placement), '左側貼圖位置有誤。');
+    ok([undefined, 'editor', 'explorer'].includes(s.placement), msg('invalidLeft'));
     Object.assign(result, {
       placement: 'explorer',
       left: s.left,
@@ -152,7 +153,7 @@ function validateStickers(s, images, needed) {
 }
 
 function validate(m, images) {
-  ok(obj(m) && m.version === 1, '此主題格式不支援，請確認版本。');
+  ok(obj(m) && m.version === 1, msg('unsupportedTheme'));
   ok(titleOK(m.title) && ['sky', 'fan'].includes(m.source));
   const needed = new Set();
   const result = { title: m.title, source: m.source, version: 1 };
@@ -168,17 +169,14 @@ function validate(m, images) {
     const value = safe(f);
     ok(f.active !== 'custom' || value.rows.length || value.back);
     for (const key of allTokens(value)) {
-      ok(
-        images.has(key) && /\.(png|jpg)$/.test(key) && !images.get(key).motion,
-        '缺少靜態資料夾圖示，請重新匯出。'
-      );
+      ok(images.has(key) && /\.(png|jpg)$/.test(key) && !images.get(key).motion, msg('missingStatic'));
       needed.add(key);
     }
     result.folders = { ...value, active: f.active };
   }
   if (m.stickers !== undefined) result.stickers = validateStickers(m.stickers, images, needed);
   ok(result.palette || result.folders || result.stickers);
-  ok(needed.size === images.size, '主題含未使用的檔案。');
+  ok(needed.size === images.size, msg('unusedFiles'));
   return result;
 }
 
@@ -191,7 +189,7 @@ function verifyImages(data) {
     images.set(key, checked(bytes));
     total += bytes.length;
     ok(total <= MAX, TOO_LARGE);
-    ok(key === token(bytes), '主題內的圖片不完整。');
+    ok(key === token(bytes), msg('incompleteImage'));
   }
   return images;
 }
@@ -216,7 +214,7 @@ function decode(buf) {
     Buffer.isBuffer(buf) &&
       size(buf.length, HEADER + FOOTER + 2, MAX) &&
       buf.subarray(0, SIGNATURE.length).equals(SIGNATURE),
-    '請選擇 .skytheme 主題檔。安裝用的 ZIP 或 VSIX 請先另行安裝。'
+    msg('chooseTheme')
   );
   const length = buf.readUInt32LE(SIGNATURE.length),
     end = buf.length - FOOTER;
@@ -224,14 +222,14 @@ function decode(buf) {
     length <= MAX_META &&
       length + HEADER <= end &&
       digest(buf.subarray(0, end)) === buf.subarray(end).toString('hex'),
-    '主題檔損毀或不完整，請重新取得。'
+    msg('damagedTheme')
   );
   let m;
   try {
     const json = new TextDecoder('utf-8', { fatal: true }).decode(buf.subarray(HEADER, HEADER + length));
     m = JSON.parse(json);
   } catch {
-    throw Error('無法讀取主題資料。');
+    throw Error(msg('readTheme'));
   }
   ok(obj(m) && Array.isArray(m.images) && m.images.length <= MAX_IMAGES);
   const data = new Map();
@@ -256,7 +254,7 @@ async function collectFolders(art, active, add) {
   if (back) current.back = back;
   for (const key of allTokens(current)) {
     const bytes = stock?.data.get(key) || (await regular(path.join(art.directory, key)));
-    ok(add(bytes) === key, '圖示內容有變動，請重新設定該規則。');
+    ok(add(bytes) === key, msg('changedRule'));
   }
   return current;
 }
@@ -273,12 +271,12 @@ async function collectStickers(lib, c, scope, add) {
   for (const id of active) {
     if (id === 'off') continue;
     const item = lib.items.get(id);
-    ok(item, '有貼圖已移走，請重新選擇。');
+    ok(item, msg('movedSticker'));
     const key = add(await regular(item.path));
-    ok(key.startsWith(item.rev), '圖片已變更，請重新整理圖庫。');
+    ok(key.startsWith(item.rev), msg('changedImage'));
     keys.set(id, key);
     if (!names.has(key)) names.set(key, leaf(item.name));
-    ok(names.size <= MAX_STICKERS, '每份主題最多 512 張貼圖，請縮小範圍。');
+    ok(names.size <= MAX_STICKERS, msg('reduceStickers'));
   }
   const result = {
     corner: keys.get(c.corner) || null,
@@ -305,7 +303,7 @@ async function collectStickers(lib, c, scope, add) {
 async function collect({ lib, art, choices, palette, source }, options) {
   const selected = parts(options.parts);
   const title = typeof options.title === 'string' ? options.title.trim() : '';
-  ok(titleOK(title), '請填入 1 到 56 字的主題名稱，避開檔名特殊符號。');
+  ok(titleOK(title), msg('invalidTitle'));
   const meta = { version: 1, title, source },
     data = new Map(),
     c = choices();
@@ -330,7 +328,7 @@ async function collect({ lib, art, choices, palette, source }, options) {
 }
 
 async function write(file, buffers) {
-  ok(path.extname(file).toLowerCase() === '.skytheme', '請使用 .skytheme 副檔名。');
+  ok(path.extname(file).toLowerCase() === '.skytheme', msg('extension'));
   const tmp = path.join(path.dirname(file), '.sky-' + randomBytes(10).toString('hex') + '.tmp');
   const handle = await fs.open(tmp, 'wx', 0o600);
   try {
@@ -348,7 +346,7 @@ async function write(file, buffers) {
 }
 
 async function load(file) {
-  ok(path.extname(file).toLowerCase() === '.skytheme', '請選擇 .skytheme 主題檔。');
+  ok(path.extname(file).toLowerCase() === '.skytheme', msg('openTheme'));
   return decode(await regular(file, MAX));
 }
 

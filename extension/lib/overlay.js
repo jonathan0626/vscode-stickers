@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -59,6 +60,8 @@ function createOverlay(root, dir, warn, start = spawn) {
   let state = 'idle';
   let previous;
   let closed = false;
+  let paused = false;
+  let idleTimer;
   const warned = new Set();
 
   function warnOnce(message) {
@@ -73,7 +76,7 @@ function createOverlay(root, dir, warn, start = spawn) {
     if (child !== process) return;
     child = previous = undefined;
     state = 'failed';
-    warnOnce('浮圖未啟動。請確認 Windows 可以執行隨附的 SkyOverlay.exe。');
+    warnOnce(msg('launchFailed'));
   }
 
   function launch() {
@@ -104,29 +107,59 @@ function createOverlay(root, dir, warn, start = spawn) {
     lines.on('error', finish);
     lines.on('line', (line) => {
       if (child !== current) return;
+      if (line === 'layout-timeout') {
+        paused = true;
+        stop();
+        state = 'layout-timeout';
+        warnOnce(msg('layoutTimeout'));
+        return;
+      }
       state = line;
-      if (line === 'invalid-image') warnOnce('有張圖片無法解碼，請在貼圖圖庫換一張試試。');
+      if (line === 'invalid-image') warnOnce(msg('decodeFailed'));
     });
   }
 
   function stop() {
+    clearTimeout(idleTimer);
     const current = child;
     child = previous = undefined;
     state = 'hidden';
-    if (current?.stdin.writable) current.stdin.end('quit\n');
+    if (!current) return;
+    // Only reap the exact helper we started. Never wait on the extension host.
+    if (current.pid && current.kill) {
+      const expiry = setTimeout(() => {
+        if (current.exitCode === null && current.signalCode === null) current.kill();
+      }, 1800);
+      expiry.unref();
+      current.once('exit', () => clearTimeout(expiry));
+    }
+    if (current.stdin?.writable) current.stdin.end('quit\n');
   }
 
   function send(line) {
-    if (closed || line === previous) return;
+    if (closed || paused || line === previous) return;
     if (line === 'quit') return stop();
     if (!child && line !== 'hide') launch();
     if (!child?.stdin.writable) return;
+    clearTimeout(idleTimer);
     previous = line;
     child.stdin.write(line + '\n');
+    if (line === 'hide') {
+      // Retain frames for quick app switches. Release the entire process
+      // after a longer absence, including the accessibility client and GDI.
+      idleTimer = setTimeout(() => {
+        if (previous === 'hide') stop();
+      }, 15000);
+      idleTimer.unref?.();
+    }
   }
 
   return {
     send,
+    resume() {
+      paused = false;
+    },
+    isPaused: () => paused,
     getState: () => state,
     dispose() {
       closed = true;

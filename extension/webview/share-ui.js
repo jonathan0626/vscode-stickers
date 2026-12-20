@@ -44,7 +44,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       };
     });
     return {
-      title: q('packName').value.trim() || '未命名主題',
+      title: q('packName').value.trim() || msg('untitled'),
       palette: { ...source, mode: s.theme },
       folders: { active: s.icons, rows: folderData.rows.map((r) => r.name), preview },
       stickers: {
@@ -76,7 +76,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     for (const name of ['editor', 'text', 'sidebar', 'title', 'activity', 'status', 'accent'])
       card.style.setProperty('--' + name, swatch[name]);
     const fromOther = d.palette?.mode === 'other';
-    q('coverMode').textContent = (mode === 'light' ? '晴空' : '夜空') + ' 預覽';
+    q('coverMode').textContent = msg('previewMode', msg(mode));
     const both = !!(on('stickers') && s.leftShown && s.left);
     const docked = both;
     card.classList.toggle('docked', docked);
@@ -137,12 +137,12 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       row.append(word);
       example.append(row);
     }
-    q('packTitle').textContent = peek ? '目前的主題' : d.title;
+    q('packTitle').textContent = peek ? msg('current') : d.title;
     q('packInfo').textContent = save
-      ? '匯出預覽'
+      ? msg('exportPreview')
       : peek
-        ? '尚未選檔'
-        : (d.source === model.variant ? '同版本' : '跨版本') +
+        ? msg('noFile')
+        : (d.source === model.variant ? msg('sameEdition') : msg('otherEdition')) +
           ' · ' +
           (d.bytes < 1048576
             ? Math.ceil(d.bytes / 1024) + ' KiB'
@@ -152,9 +152,9 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     sw.hidden = !on('palette');
     for (const k of ['light', 'dark']) {
       const b = document.createElement('button');
-      b.textContent = k === 'light' ? '晴空' : '夜空';
+      b.textContent = k === 'light' ? msg('light') : msg('dark');
       b.setAttribute('aria-pressed', String(k === mode));
-      b.title = '預覽' + b.textContent;
+      b.title = msg('preview', b.textContent);
       const bar = document.createElement('span');
       for (const key of [
         'editor',
@@ -186,9 +186,9 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     const stats = q('coverStats');
     stats.replaceChildren();
     for (const [label, value] of [
-      ['自訂規則', on('folders') ? f.rows.length : 0],
-      ['靜態貼圖', on('stickers') ? amount - s.motion : 0],
-      ['動態貼圖', on('stickers') ? s.motion : 0],
+      [msg('rules'), on('folders') ? f.rows.length : 0],
+      [msg('stillCount'), on('stickers') ? amount - s.motion : 0],
+      [msg('animatedCount'), on('stickers') ? s.motion : 0],
     ]) {
       const row = document.createElement('div'),
         number = document.createElement('b'),
@@ -204,14 +204,14 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       if (!arr?.length) return;
       const b = document.createElement('b');
       b.textContent = title;
-      list.append(b, document.createTextNode(arr.join('、')));
+      list.append(b, document.createTextNode(arr.join(msg('separator'))));
     }
     if (on('folders'))
       print(
-        '資料夾規則',
-        f.rows.map((t) => t || '所有資料夾')
+        msg('folderRules'),
+        f.rows.map((t) => t || msg('allFolders'))
       );
-    if (on('stickers')) print('貼圖', s.names);
+    if (on('stickers')) print(msg('stickers'), s.names);
     q('seeFiles').hidden = !list.childElementCount;
     for (const b of buttons) {
       b.setAttribute('aria-pressed', String(b.dataset.transfer === action));
@@ -220,10 +220,8 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     q('packOptions').hidden = peek;
     q('exportForm').hidden = !save;
     q('inputPicker').hidden = save;
-    q('importTip').textContent = peek
-      ? '選檔後可預覽內容，再勾選要匯入的項目。'
-      : '已驗證主題檔。可改選檔案，或勾選下方想套用的內容。';
-    q('chooseParts').textContent = save ? '選擇匯出內容' : '選擇要套用的內容';
+    q('importTip').textContent = peek ? msg('chooseFile') : msg('verified');
+    q('chooseParts').textContent = save ? msg('whatExport') : msg('whatApply');
     for (const c of checks) {
       const key = c.dataset.partKey;
       c.disabled = waiting || !d[key];
@@ -231,28 +229,31 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     }
     q('scopeWrap').hidden = !save || !chosen().stickers;
     q('palHint').textContent = d.palette
-      ? '晴空與夜空各 15 色 · ' +
-        (fromOther ? '依接收端深淺模式' : d.palette.mode === 'light' ? '套用晴空' : '套用夜空')
-      : '未包含配色';
+      ? msg(
+          'bothModes',
+          fromOther ? msg('keepMode') : d.palette.mode === 'light' ? msg('useLight') : msg('useDark')
+        )
+      : msg('missingColors');
     q('dirHint').textContent = f
-      ? f.rows.length +
-        ' 條規則 · ' +
-        (f.active === 'other'
-          ? '保留原圖示模式'
-          : f.active === 'custom'
-            ? '包含收合與展開圖示'
-            : '包含內建資料夾組')
-      : '未包含資料夾圖示';
+      ? msg(
+          'includedRules',
+          f.rows.length,
+          f.active === 'other'
+            ? msg('preserveIcons')
+            : f.active === 'custom'
+              ? msg('openClosed')
+              : msg('builtInFolders')
+        )
+      : msg('missingIcons');
     q('stickHint').textContent = s
-      ? amount +
-        ' 張 · ' +
-        'Explorer ' +
-        (s.left ? (s.leftShown ? s.leftSize + ' px' : '隱藏') : '保留原圖') +
-        ' · 中央 ' +
-        (s.center ? s.centerSize + ' px' : '關閉') +
-        ' · 右 ' +
-        (s.shown ? s.size + ' px' : '隱藏')
-      : '未包含貼圖';
+      ? msg(
+          'includedStickers',
+          amount,
+          s.left ? (s.leftShown ? s.leftSize + ' px' : msg('hidden')) : msg('unchanged'),
+          s.center ? s.centerSize + ' px' : msg('off'),
+          s.shown ? s.size + ' px' : msg('hidden')
+        )
+      : msg('missingStickers');
     const title = q('packName').value.trim(),
       invalid = !title || /[\\/:*?"<>|\x00-\x1f\u202A-\u202E\u2066-\u2069]/.test(title);
     q('packName').setAttribute('aria-invalid', String(invalid));
@@ -263,18 +264,19 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
         waiting;
     q('packPrivacy').textContent = save
       ? invalid
-        ? '請輸入主題名稱，避開檔名特殊符號。'
-        : (live().dirty ? '有尚未套用的配色。請先到調色盤按套用。' : '只匯出已儲存的設定。') +
-          ' 請確認貼圖、圖片資訊和規則名稱適合分享。'
+        ? msg('nameRequired')
+        : (live().dirty ? msg('pendingChanges') : msg('savedOnly')) + msg('privacy')
       : peek
-        ? '檔案只在本機讀取。按「確認匯入」前，設定與圖庫都會保持原樣。'
-        : '勾選的配色和規則會取代現有設定。圖庫會合併，同名圖片會另存。建議先匯出自己的主題備份。';
+        ? msg('previewImport')
+        : msg('overwrite');
     const submit = q('doPack');
     submit.hidden = peek;
     submit.disabled = waiting || !checks.some((c) => c.checked) || (save && invalid);
     submit.replaceChildren(
       icon(save ? 'outPack' : 'inPack'),
-      document.createTextNode(waiting ? '處理中…' : save ? '匯出主題檔' : '確認匯入')
+      document.createTextNode(
+        waiting ? msg('working') : save ? msg('exportTheme') : msg('confirmImport')
+      )
     );
     q('undoPack').hidden = !undo;
   }

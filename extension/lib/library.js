@@ -1,4 +1,5 @@
 'use strict';
+const { msg, language } = require('./i18n');
 const fs = require('node:fs/promises'),
   path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -7,7 +8,7 @@ function createLibrary(root, store) {
   const dir = path.join(store, 'stickers'),
     media = path.join(root, 'media');
   const examples = require('./samples.json');
-  const collator = new Intl.Collator('zh-Hant', { numeric: true });
+  const collator = new Intl.Collator(language(), { numeric: true });
   let items = new Map(),
     bad = [];
   const cache = new Map();
@@ -23,8 +24,8 @@ function createLibrary(root, store) {
     exts.includes(path.extname(s).slice(1).toLowerCase());
   async function read(f, sample) {
     const st = await fs.lstat(f);
-    if (!st.isFile() || st.isSymbolicLink()) throw Error('只接受一般檔案');
-    if (st.size > MAX) throw Error('超過 8 MiB');
+    if (!st.isFile() || st.isSymbolicLink()) throw Error(msg('regularOnly'));
+    if (st.size > MAX) throw Error(msg('tooLarge'));
     const stamp = [st.mtimeMs, st.ctimeMs, st.size].join('-'),
       old = cache.get(f);
     if (old?.stamp === stamp) return old;
@@ -50,14 +51,17 @@ function createLibrary(root, store) {
     async function load(file, user) {
       const f = path.join(user ? dir : media, file);
       try {
-        const { rev, w, h, motion, count } = await read(f, user ? null : examples[file]);
+        // Read bundled metadata directly during activation. Full scans still
+        // recheck files on disk and imports are inspected on every change.
+        const { rev, w, h, motion, count } =
+          selected && !user ? examples[file] : await read(f, user ? null : examples[file]);
         const id = (user ? 'user/' : 'sample/') + file;
         const key = (user ? '1.' : '0.') + Buffer.from(file).toString('base64url') + '.' + rev;
         return {
           id,
           file,
           path: f,
-          name: user ? path.parse(file).name : examples[file].name,
+          name: user ? path.parse(file).name : msg(path.parse(file).name),
           user,
           w,
           h,
@@ -67,7 +71,7 @@ function createLibrary(root, store) {
           rev,
         };
       } catch (e) {
-        return { error: file + '（' + (e.code ? '無法讀取' : e.message) + '）' };
+        return { error: msg('fileError', file, e.code ? msg('unreadable') : e.message) };
       }
     }
     // The overlay needs at most three user files. A full scan is reserved for
@@ -113,15 +117,14 @@ function createLibrary(root, store) {
     for (const src of sources) {
       let name = path.basename(src);
       try {
-        if (!filename(name)) throw Error('不支援的檔名');
+        if (!filename(name)) throw Error(msg('invalidName'));
         if (path.dirname(src).toLowerCase() === dir.toLowerCase()) {
           await read(src);
           added.push('user/' + name);
           continue;
         }
         const stat = await fs.lstat(src);
-        if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX)
-          throw Error('請選擇 8 MiB 內的一般檔案');
+        if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX) throw Error(msg('regularImage'));
         // Write exactly what was inspected. The source can change while a
         // collision is being resolved, particularly on a shared drive.
         const bytes = await fs.readFile(src);
@@ -147,7 +150,7 @@ function createLibrary(root, store) {
         }
         added.push('user/' + name);
       } catch (e) {
-        skips.push(name + '（' + (e.code ? '無法複製' : e.message) + '）');
+        skips.push(msg('fileError', name, e.code ? msg('copyFailed') : e.message));
       }
     }
     return { added, skips };

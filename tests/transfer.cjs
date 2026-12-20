@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+require('../extension/lib/i18n').setLanguage('zh-tw');
 const { createTransfer } = require('../extension/lib/transfer');
 const { collect, decode, encode, leaf, parts, token, write } = require('../extension/lib/theme-pack');
 const { createLibrary } = require('../extension/lib/library');

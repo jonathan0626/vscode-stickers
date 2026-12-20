@@ -1,4 +1,5 @@
 'use strict';
+const { msg } = require('./i18n');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash, randomBytes } = require('node:crypto');
@@ -19,18 +20,18 @@ const digest = (b) => createHash('sha256').update(b).digest('hex');
 const tokenOK = (t) => typeof t === 'string' && /^[a-f0-9]{64}\.(png|jpg)$/.test(t);
 function safe(r) {
   if (!r || !['all', 'folders'].includes(r.base) || !Array.isArray(r.rows) || r.rows.length > 100)
-    throw Error('資料夾規則超出限制。');
+    throw Error(msg('tooManyRules'));
   const seen = new Set();
   return {
     base: r.base,
     ...(r.back ? { back: checkBack(r.back) } : {}),
     ...(r.paused ? { paused: true } : {}),
     rows: r.rows.map(({ name, closed, open }) => {
-      if (name !== '' && !validName(name)) throw Error('請輸入單一資料夾名稱。');
+      if (name !== '' && !validName(name)) throw Error(msg('singleName'));
       const key = normal(name);
-      if (seen.has(key)) throw Error('同名規則已存在。');
+      if (seen.has(key)) throw Error(msg('duplicateRule'));
       seen.add(key);
-      if (!tokenOK(closed) || !tokenOK(open)) throw Error('找不到已選擇的圖示。');
+      if (!tokenOK(closed) || !tokenOK(open)) throw Error(msg('missingIcon'));
       return { name, closed, open };
     }),
   };
@@ -43,10 +44,10 @@ function checkBack(b) {
     b.names.length > 300 ||
     ![b.root, b.expanded, b.closed, b.open].every(tokenOK)
   )
-    throw Error('資料夾底圖無效。');
+    throw Error(msg('invalidBase'));
   const names = b.names.map(({ name, closed, open }) => {
     if (!validName(name) || seen.has(normal(name)) || ![closed, open].every(tokenOK))
-      throw Error('底圖的名稱或圖示有誤。');
+      throw Error(msg('invalidBaseEntry'));
     seen.add(normal(name));
     return { name, closed, open };
   });
@@ -159,10 +160,10 @@ function createFolders(ctx, lib) {
   }
   async function readPicture(item) {
     const stat = await fs.lstat(item.path);
-    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 8388608) throw Error('無法讀取圖片。');
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 8388608) throw Error(msg('imageRead'));
     const b = await fs.readFile(item.path);
     const meta = inspect(b, item.file);
-    if (meta.motion || !/\.(png|jpe?g)$/i.test(item.file)) throw Error('請使用靜態 PNG 或 JPG 圖片。');
+    if (meta.motion || !/\.(png|jpe?g)$/i.test(item.file)) throw Error(msg('stillImage'));
     const token = digest(b) + (/\.png$/i.test(item.file) ? '.png' : '.jpg');
     await fs.mkdir(directory, { recursive: true });
     try {
@@ -175,13 +176,12 @@ function createFolders(ctx, lib) {
   async function writeTheme(value) {
     const urls = new Map();
     for (const t of allTokens(value)) {
-      if (!tokenOK(t)) throw Error('圖示檔名無效。');
+      if (!tokenOK(t)) throw Error(msg('invalidIconName'));
       const source = path.join(directory, t);
       const st = await fs.lstat(source);
-      if (!st.isFile() || st.isSymbolicLink() || st.size > 8388608)
-        throw Error('找不到本機資料夾圖示。');
+      if (!st.isFile() || st.isSymbolicLink() || st.size > 8388608) throw Error(msg('missingLocalIcon'));
       const bytes = await fs.readFile(source);
-      if (digest(bytes) !== t.split('.')[0]) throw Error('圖示檔案已變更，請重新匯入。');
+      if (digest(bytes) !== t.split('.')[0]) throw Error(msg('changedIcon'));
       const cache = path.join(themeDir, 'custom-cache');
       await fs.mkdir(cache, { recursive: true });
       try {
@@ -217,18 +217,18 @@ function createFolders(ctx, lib) {
     if (m.op === 'clear') r.rows = [];
     else {
       if (typeof m.name !== 'string' || (m.name !== '' && !validName(m.name)))
-        throw Error('請輸入資料夾名稱，不含路徑。');
+        throw Error(msg('noPath'));
       const ix = r.rows.findIndex((x) => normal(x.name) === normal(m.name));
       if (m.op === 'remove') {
-        if (ix < 0) throw Error('找不到此規則。');
+        if (ix < 0) throw Error(msg('missingRule'));
         r.rows.splice(ix, 1);
       } else if (m.op === 'set') {
-        if (!['folders', 'all'].includes(m.base)) throw Error('請選擇原始圖示組。');
+        if (!['folders', 'all'].includes(m.base)) throw Error(msg('chooseBase'));
         r.base = m.base;
         const old = r.rows[ix];
         async function choose(source, key) {
           if (!source && old) return old[key];
-          if (typeof source !== 'string' || !lib.items.has(source)) throw Error('請先選一張靜態圖片。');
+          if (typeof source !== 'string' || !lib.items.has(source)) throw Error(msg('chooseStill'));
           return readPicture(lib.items.get(source));
         }
         const closed = await choose(m.closed, 'closed');
@@ -236,7 +236,7 @@ function createFolders(ctx, lib) {
         const row = { name: m.name, closed, open };
         if (ix >= 0) r.rows[ix] = row;
         else r.rows.push(row);
-      } else throw Error('不支援的操作。');
+      } else throw Error(msg('unsupported'));
     }
     delete r.paused;
     return replace(r);

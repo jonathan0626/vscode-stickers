@@ -132,6 +132,10 @@ const ctx = {
   strict.equal(cmds.toggleDrag, undefined);
   strict.equal(cmds.manageStickers, undefined);
   const prior = last().slice();
+  await cmds.toggleOverlay();
+  strict.equal(last()[0], 'quit');
+  await cmds.toggleOverlay();
+  strict.deepEqual(last(), prior);
   Object.assign(choices, {
     leftPlacement: 'editor',
     dragEnabled: true,
