@@ -158,4 +158,11 @@ function inspect(bytes, name) {
   if (ext === 'jpg' || ext === 'jpeg') return jpeg(bytes);
   return png(bytes);
 }
-module.exports = { inspect, exts, MAX };
+
+function requireFolderIcon(name, metadata, message) {
+  if (metadata.motion || !/\.(png|jpe?g)$/i.test(name)) {
+    throw Error(message || msg('staticOnly'));
+  }
+}
+
+module.exports = { inspect, requireFolderIcon, exts, MAX };

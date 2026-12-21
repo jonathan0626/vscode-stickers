@@ -1,5 +1,6 @@
 'use strict';
 const { msg } = require('./i18n');
+const { requireFolderIcon } = require('./image-info');
 
 function createActions({ api, lib, settings, palette, art, catalog, transfer, warn }, gallery) {
   async function refresh({ select, background = false } = {}) {
@@ -34,13 +35,13 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
     const files = await catalog.choose(true);
     if (!current()) return;
     if (!files.length) return gallery.send('iconPicked', { slot });
-    const { added } = await lib.copy(files);
-    if (!added.length) throw new Error(msg('importFailed'));
+    const { added, skips } = await lib.copy(files, { folderIcon: true });
+    if (!added.length) throw new Error(skips[0] || msg('importFailed'));
     await refresh();
     const image = lib.items.get(added[0]);
-    if (!image || image.motion || !/\.(png|jpe?g)$/i.test(image.file)) {
-      throw new Error(msg('staticOnly'));
-    }
+    if (!image) throw new Error(msg('missingIcon'));
+    // A local image can change between the file picker and the catalog refresh.
+    requireFolderIcon(image.file, image);
     if (current()) gallery.send('iconPicked', { slot, id: image.id });
   }
 

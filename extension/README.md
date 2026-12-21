@@ -16,7 +16,7 @@ The extension follows the VS Code display language. Chinese locales use Traditio
 ## Customize and share
 
 - **Stickers** lets you import PNG, JPG, GIF and APNG files up to 8 MiB each. Click **Sticker folder** to add files directly, then refresh the gallery. Explorer and Corner support opacity and dim on hover.
-- **Palette** saves separate sets of 15 colors for Light and Dark. **Folder Icons** accepts still PNG and JPEG files. Named rules take priority over the default.
+- **Palette** saves separate sets of 15 colors for Light and Dark. **Folder Icons** accepts still PNG and JPEG files. Named rules take priority over the default. The icon picker skips animated PNGs before copying them. Use **Import Stickers** to add animations.
 - **Share** exports selected colors, rules and stickers in a `.skytheme` file. Review the included images, metadata and names before sharing. Import previews the file before applying changes. **Undo last import** restores settings during the current session and keeps new stickers.
 - With a sticker theme active, use `Ctrl+Alt+7` for the gallery, `Ctrl+Alt+8` to switch themes and `Ctrl+Alt+9` to toggle the corner sticker.
 
@@ -53,6 +53,8 @@ The package includes an unsigned Windows helper. Check the SHA-256 hashes in the
 
 - **調色盤**　從色票開始，或直接輸入六位 HEX 色碼。查看程式碼與文字對比，按「套用」儲存。晴空與夜空各有獨立草稿。
 - **資料夾圖示**　選擇所有資料夾或指定名稱，例如 `src`。可分別指定收合與展開時的靜態 PNG 或 JPG。指定名稱優先，不分英文大小寫。
+
+資料夾圖示會略過動態 PNG，即使副檔名是 `.png` 也不會複製到圖庫。若要使用動圖，請選擇「匯入貼圖」。
 
 ## 主題分享
 
