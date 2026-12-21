@@ -8,6 +8,32 @@ const { preview } = require('./preview.cjs');
 const output = path.resolve(__dirname, '../.build');
 const screenshots = process.argv.includes('--screenshots');
 
+async function checkDuplicateStickers(page) {
+  await page.evaluate(async () => {
+    const next = new Promise((resolve) =>
+      window.addEventListener('message', (e) => resolve(e.data), { once: true })
+    );
+    window.acquireVsCodeApi().postMessage({ action: 'refresh' });
+    const catalog = await next;
+    const gif = catalog.entries.find((entry) => entry.motion);
+    const png = catalog.entries.find((entry) => !entry.motion);
+    const copy = { ...gif, id: 'user/Dance.gif', name: 'Dance', user: true };
+    catalog.entries.push(copy, { ...png, id: 'user/Copy.png', name: 'Copy', user: true });
+    Object.assign(catalog.settings, { corner: copy.id, center: png.id, left: gif.id, leftShown: true });
+    window.dispatchEvent(new MessageEvent('message', { data: catalog }));
+  });
+  for (const scope of ['active', 'mine', 'all']) {
+    await page.locator('#packScope').selectOption(scope);
+    const [, still, animated] = await page.locator('#coverStats b').allTextContents();
+    assert.deepEqual([still, animated], ['1', '1'], scope);
+    const names = await page.locator('#fileList').evaluate((list) => list.lastChild.textContent);
+    assert.ok(names.startsWith('Dance'), names);
+    assert.ok(!names.includes('Copy'), names);
+    assert.equal(await page.locator('#coverCorner').getAttribute('alt'), 'Dance');
+    assert.ok(await page.locator('#sidebarPic').isVisible());
+  }
+}
+
 async function verify(browser, width, light, language) {
   const zh = language === 'zh-tw';
   const viewport = { width, height: 880 };
@@ -143,6 +169,7 @@ async function verify(browser, width, light, language) {
   await page.locator('#packName').fill('Ocean Studio');
   await page.locator('#packName').blur();
   await capture('preview');
+  if (width === 1180 && !light) await checkDuplicateStickers(page);
   await click('[data-part-key="stickers"]');
   assert.ok(await page.locator('#coverCenter').isHidden());
   await click('[data-transfer="read"]');
