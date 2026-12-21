@@ -1,0 +1,34 @@
+name: Sticker or theme / 貼圖與主題
+description: Share original artwork, a palette or a design idea. 分享原創素材、配色或設計構想。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 繁體中文 · [Formats and examples / 格式與範例](https://github.com/jonathan0626/vscode-stickers/blob/jonathan_basicneeds/CONTRIBUTING.md)
+
+        This issue is public. Remove private code, paths, names and image metadata. Keep `.skytheme` files, archives, installers and executables off the issue.
+
+        內容會公開。請移除私人程式碼、路徑、姓名與圖片中繼資料。請勿上傳主題檔、壓縮檔、安裝檔或執行檔。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Design / 設計類別
+      options:
+        - Sticker / 貼圖
+        - Palette / 配色
+        - Folder icon / 資料夾圖示
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would it look in VS Code? / 在 VS Code 裡看起來如何？
+      description: Mention a position or theme. A cropped preview or a few hex colors are optional. 說明顯示位置或主題，可附裁切過的預覽或色碼。
+      placeholder: A sleepy owl in the editor corner that blinks every few seconds. 一隻在編輯器右下角打盹、偶爾眨眼的貓頭鷹。
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: Artwork credits / 素材署名
+      description: For artwork, give a public credit. For adaptations, add the source, changes and reuse terms. Ideas can skip this. 投稿素材請附公開署名。改作請補充來源、改動與重用授權。僅提構想可略過。

@@ -7,6 +7,8 @@
   <a href="extension/README.md">繁體中文指南</a>
 </p>
 
+**Contribute** · [Share a sticker or palette](https://github.com/jonathan0626/vscode-stickers/issues/new?template=design.yml) · [Report a bug or improve the extension](CONTRIBUTING.md)
+
 ## Get started
 
 **Windows 10 or 11 x64** · VS Code desktop 1.90+ · English and Traditional Chinese

@@ -1,5 +1,7 @@
 # vscode-stickers
 
+[Contribute artwork or code](https://github.com/jonathan0626/vscode-stickers/blob/jonathan_basicneeds/CONTRIBUTING.md) · [貼圖投稿與開發指南](https://github.com/jonathan0626/vscode-stickers/blob/jonathan_basicneeds/CONTRIBUTING.md#繁體中文)
+
 ## Quick start
 
 Windows 10 or 11 x64 · VS Code desktop 1.90 or later · English and Traditional Chinese
