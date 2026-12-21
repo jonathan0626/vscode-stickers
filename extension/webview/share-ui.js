@@ -14,7 +14,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     const { source, folderData } = live(),
       s = settings(),
       scope = q('packScope').value;
-    const list = entries().filter(
+    const sources = entries().filter(
       (t) =>
         t.id === s.corner ||
         t.id === s.center ||
@@ -26,8 +26,17 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       base = rows.find((r) => !r.name);
     snapshot = {
       positions: [s.left, s.center, s.corner],
-      images: list.map(({ id, rev }) => [id, rev]),
+      images: sources.map(({ id, rev }) => [id, rev]),
     };
+    // Match collectStickers' naming order without dropping any source from the revision check.
+    const corner = sources.find((t) => t.id === s.corner),
+      center = sources.find((t) => t.id === s.center),
+      left = sources.find((t) => t.id === s.left);
+    const files = new Map();
+    for (const item of [corner, center, left, ...sources]) {
+      if (item && !files.has(item.rev)) files.set(item.rev, item);
+    }
+    const list = [...files.values()];
     const preview = ['src', 'assets', 'docs'].map((name, i) => {
       const r = rows.filter((x) => x.name)[i] || base;
       const id = 'sample/whale.png';
@@ -49,9 +58,9 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       folders: { active: s.icons, rows: folderData.rows.map((r) => r.name), preview },
       stickers: {
         ...s,
-        left: entries().find((t) => t.id === s.left),
-        corner: entries().find((t) => t.id === s.corner),
-        center: entries().find((t) => t.id === s.center),
+        left,
+        corner,
+        center,
         names: list.map((t) => t.name),
         motion: list.filter((t) => t.motion).length,
       },

@@ -412,6 +412,34 @@ test('export matches the reviewed placements, catalog revisions and bytes on dis
   assert.deepEqual(await fs.readFile(file), prior);
 });
 
+test('export keeps every placement but counts identical stickers once under the active name', async (t) => {
+  const { env, lib } = await fixture(t);
+  await fs.copyFile(path.join(root, 'media/penguin.gif'), path.join(lib.dir, 'Dance.gif'));
+  await fs.copyFile(path.join(root, 'media/whale.png'), path.join(lib.dir, 'Copy.png'));
+  await lib.scan();
+  env.choices = () => ({
+    ...stickers,
+    corner: 'user/Dance.gif',
+    center: 'sample/whale.png',
+    left: 'sample/penguin.gif',
+    leftShown: true,
+    leftSize: 128,
+    leftOpacity: 100,
+    leftDim: true,
+  });
+  for (const scope of ['active', 'mine', 'all']) {
+    const pack = await collect(env, { parts: { stickers: true }, scope, title: 'Copies' });
+    const { meta, data } = decode(Buffer.concat(pack.buffers));
+    const { list, left, center, corner } = meta.stickers;
+    assert.equal(data.size, 2);
+    assert.deepEqual(list, [
+      { key: corner, name: 'Dance' },
+      { key: center, name: lib.items.get('sample/whale.png').name },
+    ]);
+    assert.equal(left, corner);
+  }
+});
+
 test('export scopes are bounded and an aborted write preserves the previous theme file', async (t) => {
   const { env, lib, file, transfer } = await fixture(t);
   await fs.writeFile(path.join(lib.dir, 'pixel.png'), png);
