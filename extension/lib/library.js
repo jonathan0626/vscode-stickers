@@ -3,7 +3,7 @@ const { msg, language } = require('./i18n');
 const fs = require('node:fs/promises'),
   path = require('node:path');
 const { createHash } = require('node:crypto');
-const { inspect, exts, MAX } = require('./image-info');
+const { inspect, requireFolderIcon, exts, MAX } = require('./image-info');
 function createLibrary(root, store) {
   const dir = path.join(store, 'stickers'),
     media = path.join(root, 'media');
@@ -110,7 +110,7 @@ function createLibrary(root, store) {
     }
     return items;
   }
-  async function copy(sources) {
+  async function copy(sources, { folderIcon = false } = {}) {
     await init();
     const added = [],
       skips = [];
@@ -119,7 +119,8 @@ function createLibrary(root, store) {
       try {
         if (!filename(name)) throw Error(msg('invalidName'));
         if (path.dirname(src).toLowerCase() === dir.toLowerCase()) {
-          await read(src);
+          const meta = await read(src);
+          if (folderIcon) requireFolderIcon(name, meta);
           added.push('user/' + name);
           continue;
         }
@@ -128,7 +129,8 @@ function createLibrary(root, store) {
         // Write exactly what was inspected. The source can change while a
         // collision is being resolved, particularly on a shared drive.
         const bytes = await fs.readFile(src);
-        inspect(bytes, name);
+        const meta = inspect(bytes, name);
+        if (folderIcon) requireFolderIcon(name, meta);
         const { name: stem, ext } = path.parse(name);
         for (let n = 1; ; n++) {
           const dest = path.join(dir, name);

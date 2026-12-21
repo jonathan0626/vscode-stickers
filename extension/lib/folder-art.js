@@ -3,7 +3,7 @@ const { msg } = require('./i18n');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash, randomBytes } = require('node:crypto');
-const { inspect } = require('./library');
+const { inspect, requireFolderIcon } = require('./image-info');
 const id = 'sky-stickers-custom';
 const templates = { all: require('../themes/all.json'), folders: require('../themes/folders.json') };
 const keyName = 'skyStickers.folderArt.v1';
@@ -162,8 +162,7 @@ function createFolders(ctx, lib) {
     const stat = await fs.lstat(item.path);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 8388608) throw Error(msg('imageRead'));
     const b = await fs.readFile(item.path);
-    const meta = inspect(b, item.file);
-    if (meta.motion || !/\.(png|jpe?g)$/i.test(item.file)) throw Error(msg('stillImage'));
+    requireFolderIcon(item.file, inspect(b, item.file), msg('stillImage'));
     const token = digest(b) + (/\.png$/i.test(item.file) ? '.png' : '.jpg');
     await fs.mkdir(directory, { recursive: true });
     try {
