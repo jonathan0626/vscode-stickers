@@ -10,6 +10,7 @@ const scripts = [
   'preview.js',
   'palette-ui.js',
   'folders-ui.js',
+  'export-review.js',
   'share-ui.js',
   'studio.js',
   'gallery-ui.js',

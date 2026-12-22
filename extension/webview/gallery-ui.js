@@ -297,7 +297,7 @@
       reset();
       select(s[target] === 'off' ? entries[0]?.id : s[target]);
     }
-    if (m.action === 'catalog') {
+    if (m.action === 'catalog' || (m.reviewChanged && m.entries)) {
       entries = m.entries;
       bad = m.bad;
       if (m.pick) {

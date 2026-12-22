@@ -38,8 +38,11 @@ function createGallery(
     send('settings');
   }
 
-  function appearance() {
-    return { palette: palette.summary(), folders: art.viewState(panel.webview) };
+  function appearance(sections = ['palette', 'folders']) {
+    const data = {};
+    if (sections.includes('palette')) data.palette = palette.summary();
+    if (sections.includes('folders')) data.folders = art.viewState(panel.webview);
+    return data;
   }
 
   function images() {

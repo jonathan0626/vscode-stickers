@@ -55,11 +55,13 @@ function createActions({ api, lib, settings, palette, art, catalog, transfer, wa
         discard: message.op === 'read',
         note: error.code ? msg('themeAccess') : error.message || msg('themeFailed'),
       };
+      if (error.reviewChanged) result.reviewChanged = error.reviewChanged;
     }
     if (!current()) return transfer.dispose();
-    // Sticker imports already scan the library. Other imports need no image list.
-    if (result.applied) Object.assign(result, gallery.appearance());
-    if (result.applied?.includes('stickers')) Object.assign(result, gallery.images());
+    // Refresh a stale preview without treating it as an import or resetting drafts.
+    const refreshed = result.applied || result.reviewChanged;
+    if (refreshed) Object.assign(result, gallery.appearance(refreshed));
+    if (refreshed?.includes('stickers')) Object.assign(result, gallery.images());
     gallery.send('transferResult', { ...result, canUndo: transfer.canUndo() });
   }
 

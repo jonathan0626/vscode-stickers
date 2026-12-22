@@ -108,7 +108,7 @@
   "addedMissing": "Could not load the new sticker.",
   "missingImage": "The image to apply is missing.",
   "iconMismatch": "Local icon cache contents differ from the expected files.",
-  "checkExport": "The gallery or sticker positions changed. Review the export again.",
+  "checkExport": "The selected content changed. Review the updated preview and export again.",
   "exportTheme": "Export Theme",
   "saveTheme": "Save Theme",
   "exportCanceled": "Export canceled.",

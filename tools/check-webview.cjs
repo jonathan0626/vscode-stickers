@@ -34,6 +34,69 @@ async function checkDuplicateStickers(page) {
   }
 }
 
+async function checkExportRetry(page, zh) {
+  const note = require('../extension/l10n/host.' + (zh ? 'zh' : 'en') + '.json').checkExport;
+  await page.evaluate(() => {
+    const api = window.acquireVsCodeApi();
+    const post = api.postMessage;
+    api.postMessage = (message) => {
+      if (message.action !== 'transfer') return post(message);
+      const retry = !!window.lastExport;
+      window.lastExport = structuredClone(message);
+      if (retry) post(message);
+    };
+  });
+  const click = (selector) => page.locator(selector).click();
+  await click('[data-page="palette"]');
+  await page.locator('#hex').fill('#ABCDEF');
+  await click('[data-page="share"]');
+  await click('#doPack');
+  const first = await page.evaluate(() => window.lastExport.snapshot);
+  assert.deepEqual(Object.keys(first).sort(), ['folders', 'palette']);
+  assert.equal(first.folders.rows[0].name, 'src');
+  assert.ok(!JSON.stringify(first).includes('data:image'));
+  assert.ok(!Object.values(first.palette.light).includes('#ABCDEF'));
+  assert.ok(await page.locator('#doPack').isDisabled());
+  await page.evaluate(async (note) => {
+    const next = new Promise((resolve) =>
+      window.addEventListener('message', (e) => resolve(e.data), { once: true })
+    );
+    window.acquireVsCodeApi().postMessage({ action: 'refresh' });
+    const { settings, entries } = await next;
+    const { folders, palette } = window.lastExport.snapshot;
+    const src = entries.find((t) => !t.motion).src;
+    const row = { ...folders.rows[0], name: 'backups', openSrc: src, closedSrc: src };
+    const data = {
+      action: 'transferResult',
+      settings,
+      note,
+      error: true,
+      reviewChanged: ['folders', 'palette'],
+      folders: { ...folders, rows: [row] },
+      palette: {
+        ...palette,
+        defaults: palette,
+        edited: {},
+        light: { ...palette.light, editor: '#AABBCC' },
+      },
+    };
+    window.dispatchEvent(new MessageEvent('message', { data }));
+  }, note);
+  assert.equal(await page.locator('#shareNote').textContent(), note);
+  assert.match(await page.locator('#fileList').textContent(), /backups/);
+  assert.equal(await page.locator('#packName').inputValue(), 'Ocean Studio');
+  assert.ok(await page.locator('#doPack').isEnabled());
+  await click('#doPack');
+  const retry = await page.evaluate(() => window.lastExport.snapshot);
+  assert.equal(retry.folders.rows[0].name, 'backups');
+  assert.equal(retry.palette.light.editor, '#AABBCC');
+  assert.equal(retry.stickers, undefined);
+  await page.waitForSelector('#doPack:enabled');
+  await click('[data-page="palette"]');
+  assert.equal(await page.locator('#hex').inputValue(), '#ABCDEF');
+  await click('[data-page="share"]');
+}
+
 async function verify(browser, width, light, language) {
   const zh = language === 'zh-tw';
   const viewport = { width, height: 880 };
@@ -172,6 +235,7 @@ async function verify(browser, width, light, language) {
   if (width === 1180 && !light) await checkDuplicateStickers(page);
   await click('[data-part-key="stickers"]');
   assert.ok(await page.locator('#coverCenter').isHidden());
+  if (width === 1180 && light) await checkExportRetry(page, zh);
   await click('[data-transfer="read"]');
   assert.ok(await page.locator('#doPack').isHidden());
   await tab('gallery');

@@ -6,7 +6,8 @@ const path = require('node:path');
 const { homedir } = require('node:os');
 const { randomBytes } = require('node:crypto');
 const { isDeepStrictEqual: equal } = require('node:util');
-const { load, write, collect, parts, token, leaf, ok, regular } = require('./theme-pack');
+const { load, write, collect, exportState, parts, token, leaf, ok, regular } = require('./theme-pack');
+const { exportReview } = require('../webview/export-review');
 const { allTokens } = require('./folder-art');
 
 const filters = { 'Sky Theme': ['skytheme'] };
@@ -339,24 +340,19 @@ async function commit(env, { meta, data }, selection, check) {
 }
 
 async function save(env, message, check) {
-  const { api, lib } = env;
-  if (parts(message.parts).includes('stickers')) {
-    // Do not implicitly refresh and export new images that the user never saw.
-    // collectStickers also checks the actual bytes against each revision.
-    const { left, center, corner } = env.choices();
-    const positions = [left, center, corner];
-    const images = [...lib.items.values()]
-      .filter(
-        (item) =>
-          positions.includes(item.id) ||
-          message.scope === 'all' ||
-          (message.scope === 'mine' && item.user)
-      )
-      .map(({ id, rev }) => [id, rev]);
-    ok(equal(message.snapshot, { positions, images }), msg('checkExport'));
+  const { api } = env;
+  function reviewed() {
+    check();
+    const state = exportState(env, message);
+    if (!equal(message.snapshot, exportReview(message.parts, state))) {
+      const error = new Error(msg('checkExport'));
+      error.reviewChanged = parts(message.parts);
+      throw error;
+    }
+    return state;
   }
-  const bundle = await collect(env, message);
-  check();
+  const bundle = await collect(env, message, reviewed());
+  reviewed();
   const file = await api.window.showSaveDialog({
     title: msg('exportTheme'),
     saveLabel: msg('saveTheme'),
@@ -364,7 +360,7 @@ async function save(env, message, check) {
     defaultUri: api.Uri.file(path.join(homedir(), 'Documents', leaf(bundle.meta.title) + '.skytheme')),
   });
   if (!file) return { note: msg('exportCanceled') };
-  check();
+  reviewed();
   ok(file.scheme === 'file', msg('localDestination'));
   await write(file.fsPath, bundle.buffers);
   const size =

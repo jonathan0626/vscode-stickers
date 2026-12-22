@@ -46,7 +46,9 @@ Run **vscode-stickers: Pause or Resume All Stickers** to hide all stickers or re
 
 ![Theme export preview with an Explorer sticker, empty editor and corner sticker](docs/preview.png)
 
-Select the palette, folder rules and stickers to include in a `.skytheme` file. Review the original images, filenames and rule names before sharing. On import, preview the contents and select the sections to apply. **Undo last import** restores affected settings during the current session and keeps the new stickers in your library.
+**Export** only the palette, folder rules and stickers you want to share. Check the original images, filenames and rule names. If a selected section changes while you save, the extension pauses the export and refreshes the preview. Review it before saving again.
+
+**Import** a `.skytheme` file to preview its contents and choose which sections to apply. **Undo last import** restores affected settings during the current session and keeps the new stickers in your library.
 
 </details>
 
