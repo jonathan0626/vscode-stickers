@@ -108,7 +108,7 @@
   "addedMissing": "無法載入新增的貼圖。",
   "missingImage": "找不到要套用的圖片。",
   "iconMismatch": "本機圖示快取與預期內容不同。",
-  "checkExport": "圖庫或位置已變更，請重新確認匯出內容。",
+  "checkExport": "所選內容已變更，請確認最新預覽後再匯出。",
   "exportTheme": "匯出整套主題",
   "saveTheme": "儲存主題檔",
   "exportCanceled": "已取消匯出。",

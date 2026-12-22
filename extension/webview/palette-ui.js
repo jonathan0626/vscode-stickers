@@ -396,7 +396,7 @@ function createPaletteEditor({ $, send, settings, source, row, info }) {
   $('paletteReset').onclick = () => savePalette('reset');
   $('paletteApply').onclick = () => savePalette('apply');
   function receive(m) {
-    if (m.action === 'open' && m.palette) {
+    if ((m.action === 'open' || m.reviewChanged) && m.palette) {
       for (const k of ['dark', 'light']) {
         if (Object.keys(drafts[k]).every((n) => drafts[k][n] === source[k][n]))
           drafts[k] = { ...m.palette[k] };

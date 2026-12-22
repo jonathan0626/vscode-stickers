@@ -41,6 +41,7 @@ extension/themes/folders.json
 extension/themes/night.json
 extension/webview/gallery.html
 extension/webview/gallery.css
+extension/webview/export-review.js
 extension/webview/folders-ui.js
 extension/webview/gallery-ui.js
 extension/webview/palette-ui.js

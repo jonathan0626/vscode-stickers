@@ -190,7 +190,7 @@ function createFolderEditor({ $, send, settings, entries, folderData, row, info 
     send('pickIcon', { slot });
   };
   function receive(m, visible) {
-    if (m.action === 'open' && m.folders) folderData = m.folders;
+    if ((m.action === 'open' || m.reviewChanged) && m.folders) folderData = m.folders;
     if (m.action === 'transferResult' && m.applied?.includes('folders')) {
       folderData = m.folders;
       base = folderData.base;

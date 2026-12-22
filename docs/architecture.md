@@ -57,6 +57,8 @@ Theme IDs retain their original values so existing settings, palette overrides a
 
 A v1 file contains the `SKYTHEME` signature, a little-endian 32-bit metadata length, UTF-8 JSON, image bytes and a SHA-256 digest. The digest checks integrity. It does not authenticate the sender.
 
+The gallery and host [compare the selected sections](../extension/webview/export-review.js) before export. The host collects the reviewed inputs, checks them again after reading the images and after the save dialog, then writes the prepared bytes. A change refreshes the preview for another review and leaves the destination untouched. Unchecked sections and unsaved palette edits stay out of the file.
+
 The importer checks size, structure, references and image metadata. Previewing changes no settings. A subsequent selection invalidates the prior preview. The commit step records affected settings, tracks created paths and attempts to restore changes on failure. If recovery cannot establish that a file is safe to remove, it keeps the file. A successful manual undo leaves imported stickers in the library.
 
 Local images live under the extension's global storage. Folder icons are copied into the extension's theme cache for VS Code to resolve. Exported files may contain original image metadata, filenames and rule names. Review the file list before sharing.

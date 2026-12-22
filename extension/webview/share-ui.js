@@ -14,20 +14,16 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
     const { source, folderData } = live(),
       s = settings(),
       scope = q('packScope').value;
-    const sources = entries().filter(
-      (t) =>
-        t.id === s.corner ||
-        t.id === s.center ||
-        t.id === s.left ||
-        scope === 'all' ||
-        (scope === 'mine' && t.user)
-    );
+    const sources = exportSources(entries(), s, scope);
     const rows = s.icons === 'custom' && !folderData.paused ? folderData.rows : [],
       base = rows.find((r) => !r.name);
-    snapshot = {
-      positions: [s.left, s.center, s.corner],
-      images: sources.map(({ id, rev }) => [id, rev]),
-    };
+    snapshot = exportReview(chosen(), {
+      settings: s,
+      palette: source,
+      folders: folderData,
+      sources,
+      scope,
+    });
     // Match collectStickers' naming order without dropping any source from the revision check.
     const corner = sources.find((t) => t.id === s.corner),
       center = sources.find((t) => t.id === s.center),
@@ -324,7 +320,7 @@ function createShare({ $, send, entries, settings, model, icon, info, live }) {
       title: q('packName').value,
       scope: q('packScope').value,
       parts: chosen(),
-      snapshot: action === 'save' && chosen().stickers ? snapshot : undefined,
+      snapshot: action === 'save' ? snapshot : undefined,
       nonce,
     });
   q('undoPack').onclick = () => run('undo');

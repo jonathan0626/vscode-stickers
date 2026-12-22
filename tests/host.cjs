@@ -10,6 +10,7 @@ const { createOverlay, overlayLine } = require('../extension/lib/overlay');
 const { createCatalog } = require('../extension/lib/catalog');
 const { createGallery } = require('../extension/lib/gallery');
 const { createActions } = require('../extension/lib/gallery-actions');
+const { createTransfer } = require('../extension/lib/transfer');
 const { renderWebview } = require('../extension/lib/webview');
 
 const root = path.resolve(__dirname, '../extension');
@@ -363,4 +364,29 @@ test('palette-only transfers preserve the gallery, sticker transfers send the ne
   assert.equal(results[0].action, 'transferResult');
   assert.equal(results[0].entries, undefined);
   assert.deepEqual(results[1].entries, ['new']);
+});
+
+test('stale exports refresh the selected preview without reporting an import', async () => {
+  const env = fixture();
+  const folders = { base: 'folders', rows: [] };
+  const results = [];
+  env.transfer = createTransfer({ choices: env.settings.choices, art: { state: () => folders } });
+  const actions = createActions(env, {
+    send: (action, response) => results.push({ action, ...response }),
+    appearance: (parts) => {
+      assert.deepEqual(parts, ['folders']);
+      return { folders };
+    },
+    images: () => assert.fail('Unexpected catalog refresh'),
+  });
+  await actions.receive(
+    { action: 'transfer', op: 'save', parts: { folders: true }, snapshot: {} },
+    () => true
+  );
+  const [response] = results;
+  assert.equal(response.action, 'transferResult');
+  assert.equal(response.error, true);
+  assert.equal(response.applied, undefined);
+  assert.deepEqual(response.reviewChanged, ['folders']);
+  assert.equal(response.folders, folders);
 });

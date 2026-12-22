@@ -9,7 +9,17 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 require('../extension/lib/i18n').setLanguage('zh-tw');
 const { createTransfer } = require('../extension/lib/transfer');
-const { collect, decode, encode, leaf, parts, token, write } = require('../extension/lib/theme-pack');
+const {
+  collect,
+  decode,
+  encode,
+  exportState,
+  leaf,
+  parts,
+  token,
+  write,
+} = require('../extension/lib/theme-pack');
+const { exportReview } = require('../extension/webview/export-review');
 const { createLibrary } = require('../extension/lib/library');
 const { createPalette, defaults } = require('../extension/lib/palette');
 const { createFolders } = require('../extension/lib/folder-art');
@@ -35,6 +45,12 @@ const stickers = {
 };
 const folders = { active: 'custom', base: 'folders', rows: [{ name: 'src', open: key, closed: key }] };
 const all = { palette: true, folders: true, stickers: true };
+
+function reviewedSave(env, parts, title = 'Test', scope = 'active') {
+  const message = { op: 'save', parts, title, scope };
+  const snapshot = exportReview(parts, exportState(env, message));
+  return { ...message, snapshot: structuredClone(snapshot) };
+}
 
 function bundle(sections) {
   const data = new Map();
@@ -223,7 +239,7 @@ test('a disposed picker cannot repopulate a preview in a different panel', async
 });
 
 test('palette-only imports, undo and exports do not depend on the gallery', async (t) => {
-  const { lib, config, state, preview, apply, undo, transfer, file } = await fixture(t);
+  const { env, lib, config, state, preview, apply, undo, transfer, file } = await fixture(t);
   lib.scan = async () => assert.fail('Unexpected gallery scan');
   const before = structuredClone(config);
   const { nonce } = await preview({ palette, folders, stickers });
@@ -236,7 +252,8 @@ test('palette-only imports, undo and exports do not depend on the gallery', asyn
   await undo();
   assert.deepEqual(config, before);
   assert.equal(state.size, 0);
-  await transfer.run({ op: 'save', parts: { palette: true }, title: '僅配色' });
+  env.art.state = () => assert.fail('Unexpected folder read');
+  await transfer.run(reviewedSave(env, { palette: true }, '僅配色'));
   const result = decode(await fs.readFile(file));
   assert.equal(result.meta.title, '僅配色');
   assert.equal(result.data.size, 0);
@@ -383,6 +400,78 @@ test('inactive icon rules preserve the local theme; undo still restores the rule
   assert.deepEqual(env.art.state().rows, []);
 });
 
+test('folder rules added after preview need a new review before opening the save dialog', async (t) => {
+  const { env, file, state, transfer } = await fixture(t);
+  const selected = { palette: false, folders: true, stickers: false };
+  env.palette.summary = () => assert.fail('Unexpected palette read');
+  const stale = reviewedSave(env, selected);
+  const dialog = env.api.window.showSaveDialog;
+  let dialogs = 0;
+  env.api.window.showSaveDialog = () => {
+    dialogs++;
+    return dialog();
+  };
+  await fs.mkdir(env.art.directory, { recursive: true });
+  await fs.writeFile(path.join(env.art.directory, key), png);
+  const current = { base: 'folders', rows: [{ name: 'private-project', closed: key, open: key }] };
+  state.set('skyStickers.folderArt.v1', current);
+  await assert.rejects(transfer.run(stale), { reviewChanged: ['folders'] });
+  await assert.rejects(transfer.run({ ...stale, snapshot: undefined }), /所選內容已變更/);
+  assert.equal(dialogs, 0);
+  await assert.rejects(fs.stat(file), { code: 'ENOENT' });
+  const retry = reviewedSave(env, selected);
+  assert.equal((await transfer.run(retry)).saved, true);
+  const { meta } = decode(await fs.readFile(file));
+  assert.deepEqual(meta.folders.rows, current.rows);
+  assert.equal(meta.palette, undefined);
+  assert.equal(meta.stickers, undefined);
+  current.rows[0].open = 'a'.repeat(64) + '.png';
+  await assert.rejects(transfer.run(retry), { reviewChanged: ['folders'] });
+  assert.equal(dialogs, 1);
+});
+
+test('a change while collecting folder icons invalidates the review before the picker', async (t) => {
+  const { env, file, transfer } = await fixture(t);
+  let theme = 'dark';
+  env.choices = () => ({ icons: 'folders', theme });
+  env.art.stock = async () => {
+    theme = 'light';
+    return {
+      back: { root: key, expanded: key, closed: key, open: key, names: [] },
+      data: new Map([[key, png]]),
+    };
+  };
+  env.api.window.showSaveDialog = () => assert.fail('Unexpected save dialog');
+  const message = reviewedSave(env, { palette: true, folders: true });
+  await assert.rejects(transfer.run(message), { reviewChanged: ['palette', 'folders'] });
+  await assert.rejects(fs.stat(file), { code: 'ENOENT' });
+});
+
+test('a palette change in the save dialog preserves the destination and allows a reviewed retry', async (t) => {
+  const { env, file, transfer, config } = await fixture(t);
+  const before = bundle({ palette });
+  await fs.writeFile(file, before);
+  const selection = { palette: true };
+  const stale = reviewedSave(env, selection);
+  const dialog = env.api.window.showSaveDialog;
+  env.api.window.showSaveDialog = async () => {
+    await env.palette.save('dark', { ...defaults.dark, editor: '#151838' });
+    return dialog();
+  };
+  await assert.rejects(transfer.run(stale), { reviewChanged: ['palette'] });
+  assert.deepEqual(await fs.readFile(file), before);
+  const retry = reviewedSave(env, selection);
+  env.api.window.showSaveDialog = () => {
+    config.set('workbench.iconTheme', 'custom');
+    return dialog();
+  };
+  assert.equal((await transfer.run(retry)).saved, true);
+  const { meta } = decode(await fs.readFile(file));
+  assert.equal(meta.palette.dark.editor, '#151838');
+  assert.equal(meta.version, 1);
+  assert.equal(meta.folders, undefined);
+});
+
 test('export matches the reviewed placements, catalog revisions and bytes on disk', async (t) => {
   const { env, lib, file, transfer } = await fixture(t);
   const userFile = path.join(lib.dir, 'pixel.png');
@@ -395,11 +484,14 @@ test('export matches the reviewed placements, catalog revisions and bytes on dis
     left: 'off',
     theme: 'light',
   });
-  const snapshot = {
-    positions: ['off', 'off', 'user/pixel.png'],
-    images: [['user/pixel.png', lib.items.get('user/pixel.png').rev]],
-  };
-  const message = { op: 'save', parts: { stickers: true }, title: 'Test', scope: 'active', snapshot };
+  const message = reviewedSave(env, { stickers: true });
+  assert.deepEqual(message.snapshot.stickers.positions, ['off', 'off', 'user/pixel.png']);
+  assert.equal(message.snapshot.stickers.images.length, 1);
+  const choices = env.choices;
+  env.choices = () => ({ ...choices(), opacity: 55 });
+  await assert.rejects(transfer.run(message), { reviewChanged: ['stickers'] });
+  env.choices = choices;
+  await assert.rejects(transfer.run({ ...message, scope: 'all' }), { reviewChanged: ['stickers'] });
   await transfer.run(message);
   const prior = await fs.readFile(file);
   await fs.writeFile(
@@ -408,7 +500,7 @@ test('export matches the reviewed placements, catalog revisions and bytes on dis
   );
   await assert.rejects(transfer.run(message), /圖片已變更/);
   await lib.scan();
-  await assert.rejects(transfer.run(message), /圖庫或位置已變更/);
+  await assert.rejects(transfer.run(message), /所選內容已變更/);
   assert.deepEqual(await fs.readFile(file), prior);
 });
 
@@ -462,10 +554,7 @@ test('export scopes are bounded and an aborted write preserves the previous them
   const previous = bundle({ palette });
   await fs.writeFile(file, previous);
   env.api.window.showSaveDialog = async () => undefined;
-  assert.match(
-    (await transfer.run({ op: 'save', parts: { palette: true }, title: 'Cancelled' })).note,
-    /取消/
-  );
+  assert.match((await transfer.run(reviewedSave(env, { palette: true }, 'Cancelled'))).note, /取消/);
   await assert.rejects(write(file, [Buffer.from('incomplete'), null]));
   assert.deepEqual(await fs.readFile(file), previous);
   assert.ok(!(await fs.readdir(path.dirname(file))).some((name) => name.endsWith('.tmp')));

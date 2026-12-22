@@ -9,6 +9,7 @@ const { createHash, randomBytes } = require('node:crypto');
 const { inspect } = require('./library');
 const { safe, allTokens } = require('./folder-art');
 const { clean } = require('./palette');
+const { exportSources } = require('../webview/export-review');
 
 const SIGNATURE = Buffer.from('SKYTHEME');
 const HEADER = SIGNATURE.length + 4;
@@ -244,8 +245,7 @@ function decode(buf) {
   return { meta: validate(m, images), data, bytes: buf.length, images };
 }
 
-async function collectFolders(art, active, add) {
-  const state = art.state();
+async function collectFolders(art, state, active, add) {
   const builtin = ['all', 'folders'].includes(active);
   const current = { base: builtin ? active : state.base, rows: state.rows, active };
   if (state.paused && active === 'custom') current.paused = true;
@@ -259,18 +259,16 @@ async function collectFolders(art, active, add) {
   return current;
 }
 
-async function collectStickers(lib, c, scope, add) {
-  ok(['active', 'mine', 'all'].includes(scope));
+async function collectStickers(sources, c, add) {
+  const items = new Map(sources.map((item) => [item.id, item]));
   const active = new Set([c.corner, c.center]);
   if (c.left && c.left !== 'off') active.add(c.left);
-  for (const item of lib.items.values()) {
-    if (scope === 'all' || (scope === 'mine' && item.user)) active.add(item.id);
-  }
+  for (const id of items.keys()) active.add(id);
   const keys = new Map(),
     names = new Map();
   for (const id of active) {
     if (id === 'off') continue;
-    const item = lib.items.get(id);
+    const item = items.get(id);
     ok(item, msg('movedSticker'));
     const key = add(await regular(item.path));
     ok(key.startsWith(item.rev), msg('changedImage'));
@@ -300,13 +298,26 @@ async function collectStickers(lib, c, scope, add) {
   return result;
 }
 
-async function collect({ lib, art, choices, palette, source }, options) {
-  const selected = parts(options.parts);
+// Capture the selected inputs together, before any image reads can yield to
+// another settings update or catalog scan.
+function exportState({ lib, art, choices, palette }, { parts: selection, scope }) {
+  const selected = parts(selection);
+  const state = { settings: choices(), scope };
+  if (selected.includes('palette')) state.palette = palette.summary();
+  if (selected.includes('folders')) state.folders = art.state();
+  if (selected.includes('stickers')) {
+    ok(['active', 'mine', 'all'].includes(scope));
+    state.sources = exportSources([...lib.items.values()], state.settings, scope);
+  }
+  return state;
+}
+
+async function collect(env, options, state = exportState(env, options)) {
+  const { settings: c, palette, folders, sources } = state;
   const title = typeof options.title === 'string' ? options.title.trim() : '';
   ok(titleOK(title), msg('invalidTitle'));
-  const meta = { version: 1, title, source },
-    data = new Map(),
-    c = choices();
+  const meta = { version: 1, title, source: env.source },
+    data = new Map();
   let total = 0;
   function add(bytes) {
     const key = token(bytes);
@@ -317,12 +328,12 @@ async function collect({ lib, art, choices, palette, source }, options) {
     }
     return key;
   }
-  if (selected.includes('palette')) {
-    const { light, dark } = palette.summary();
+  if (palette) {
+    const { light, dark } = palette;
     meta.palette = { light, dark, mode: c.theme };
   }
-  if (selected.includes('folders')) meta.folders = await collectFolders(art, c.icons, add);
-  if (selected.includes('stickers')) meta.stickers = await collectStickers(lib, c, options.scope, add);
+  if (folders) meta.folders = await collectFolders(env.art, folders, c.icons, add);
+  if (sources) meta.stickers = await collectStickers(sources, c, add);
   const buffers = encode(meta, data);
   return { buffers, meta, bytes: buffers.reduce((n, b) => n + b.length, 0) };
 }
@@ -350,4 +361,17 @@ async function load(file) {
   return decode(await regular(file, MAX));
 }
 
-module.exports = { load, write, collect, parts, token, leaf, ok, checked, encode, decode, regular };
+module.exports = {
+  load,
+  write,
+  collect,
+  exportState,
+  parts,
+  token,
+  leaf,
+  ok,
+  checked,
+  encode,
+  decode,
+  regular,
+};

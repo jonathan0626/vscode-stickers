@@ -81,7 +81,8 @@ function mockHost() {
     }
     notify('settings');
   }
-  window.acquireVsCodeApi = () => ({ postMessage });
+  const api = { postMessage };
+  window.acquireVsCodeApi = () => api;
 }
 
 function preview({ light = false, demo = true, language = 'en' } = {}) {
