@@ -1,9 +1,9 @@
 ![VS Code Stickers — animated stickers, folder icons and shareable themes for VS Code on Windows](docs/cover.png)
 
 <p align="center">
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.1/vscode-stickers-1.10.1-windows-x64.zip"><strong>Windows x64 ZIP</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.1/vscode-stickers-1.10.1.vsix">VSIX</a> &nbsp;·&nbsp;
-  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.10.1">Release notes v1.10.1</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.2/vscode-stickers-windows-x64.zip"><strong>Windows x64 ZIP</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.2/vscode-stickers-1.10.2.vsix">VSIX</a> &nbsp;·&nbsp;
+  <a href="https://github.com/jonathan0626/vscode-stickers/releases/tag/v1.10.2">Release notes v1.10.2</a> &nbsp;·&nbsp;
   <a href="extension/README.md">繁體中文指南</a>
 </p>
 
@@ -13,7 +13,7 @@
 
 **Windows 10 or 11 x64** · VS Code desktop 1.90+ · English and Traditional Chinese
 
-Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.1/SHA256SUMS.txt) before installing. For WSL or SSH workspaces, install on the local Windows side.
+Both downloads include an unsigned Windows helper. [Verify the SHA-256 checksums](https://github.com/jonathan0626/vscode-stickers/releases/download/v1.10.2/SHA256SUMS.txt) before installing. For WSL or SSH workspaces, install on the local Windows side.
 
 1. Extract the **ZIP** and run `Install.cmd`. For the **VSIX**, choose **Extensions → … → Install from VSIX…** in VS Code.
 2. Press **Ctrl+Shift+P** and run **vscode-stickers: Open Sticker Gallery**.

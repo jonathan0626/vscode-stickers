@@ -3,11 +3,30 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { tmpdir } = require('node:os');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const spec = require('../extension/package.json');
 const packaged = read('packaging/pack-files.txt').trim().split(/\r?\n/);
 const all = new Set(packaged);
+
+test('the offline guide includes both contribution links and self-contained illustrations', (t) => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), 'stickers-guide-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'README.html');
+  execFileSync(process.execPath, [path.join(root, 'packaging/guide.cjs'), file]);
+  const html = fs.readFileSync(file, 'utf8');
+  assert.ok(html.includes('<small>v' + spec.version + '</small>'));
+  const guide =
+    'https://github.com/jonathan0626/vscode-stickers/blob/jonathan_basicneeds/CONTRIBUTING.md';
+  assert.deepEqual(
+    [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]),
+    [guide, guide + '#繁體中文']
+  );
+  assert.ok(!html.includes('](https://'));
+  assert.equal(html.match(/src="data:image\/png;base64,/g)?.length, 4);
+});
 
 test('VSIX allowlist covers every runtime module, theme and webview asset', () => {
   assert.equal(all.size, packaged.length);

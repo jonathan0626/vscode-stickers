@@ -1,5 +1,5 @@
 // Render the bundled, offline copy of the short user guide. The input uses
-// headings, paragraphs, lists, inline code and emphasis only.
+// headings, paragraphs, lists, inline code, emphasis and contribution links.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -13,6 +13,10 @@ function inline(value) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
+    .replace(
+      /\[([^\]\n]+)\]\((https:\/\/github\.com\/jonathan0626\/vscode-stickers\/blob\/jonathan_basicneeds\/CONTRIBUTING\.md(?:#繁體中文)?)\)/g,
+      '<a href="$2">$1</a>'
+    )
     .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
@@ -52,6 +56,7 @@ const html = [
   'h1{font-size:clamp(24px,5vw,34px);margin:0}small{font-size:14px;color:var(--muted)}',
   'h2{margin:32px 0 12px;padding-top:16px;border-top:1px solid var(--line);font-size:20px}',
   'ul{padding-left:22px}li{margin:6px 0}code{font-size:.9em;background:var(--code);padding:2px 5px;border-radius:4px}',
+  'a{color:var(--muted);text-underline-offset:3px}',
   'img{display:block;width:100%;border-radius:10px;margin:18px 0}h2{break-after:avoid}img{break-inside:avoid}',
   '</style></head><body><main>',
   ...body,
