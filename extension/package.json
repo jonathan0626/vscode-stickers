@@ -1,7 +1,7 @@
 {
   "name": "sky-stickers",
   "publisher": "sky-tools",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "displayName": "vscode-stickers",
   "description": "%description%",
   "keywords": ["stickers", "gif", "apng", "color theme", "file icons"],

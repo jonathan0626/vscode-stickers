@@ -19,7 +19,7 @@ The extension follows the VS Code display language. Chinese locales use Traditio
 
 - **Stickers** lets you import PNG, JPG, GIF and APNG files up to 8 MiB each. Click **Sticker folder** to add files directly, then refresh the gallery. Explorer and Corner support opacity and dim on hover.
 - **Palette** saves separate sets of 15 colors for Light and Dark. **Folder Icons** accepts still PNG and JPEG files. Named rules take priority over the default. The icon picker skips animated PNGs before copying them. Use **Import Stickers** to add animations.
-- **Share** exports selected colors, rules and stickers in a `.skytheme` file. Review the included images, metadata and names before sharing. Import previews the file before applying changes. **Undo last import** restores settings during the current session and keeps new stickers.
+- **Share** exports selected colors, rules and stickers in a `.skytheme` file. Review images, metadata and names before sharing. If a selected section changes while you save, check the refreshed preview and export again. **Undo last import** restores settings during the current session and keeps new stickers.
 - With a sticker theme active, use `Ctrl+Alt+7` for the gallery, `Ctrl+Alt+8` to switch themes and `Ctrl+Alt+9` to toggle the corner sticker.
 
 The package includes an unsigned Windows helper. Check the SHA-256 hashes in the release before installing. After an update, save your work and run `Developer: Reload Window` if VS Code still shows the previous version.
@@ -61,6 +61,8 @@ The package includes an unsigned Windows helper. Check the SHA-256 hashes in the
 ## 主題分享
 
 **匯出**　勾選已儲存的配色、圖示與貼圖，再選擇貼圖範圍。主題檔會包含所選原圖、圖片本身的資訊、檔名與資料夾規則，分享前請展開清單確認。
+
+若儲存期間勾選的內容有變動，系統會停止匯出並更新預覽。原檔與未套用的配色會保留，確認後再按「匯出主題檔」即可。
 
 **匯入**　選取 `.skytheme` 後可先預覽，再勾選要套用的項目。建議先匯出目前的主題備份。
 

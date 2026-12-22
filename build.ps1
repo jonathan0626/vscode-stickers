@@ -130,7 +130,15 @@ try {
     foreach ($file in 'README.md','NOTICE.txt','Apache-2.0.txt') {
         $bundle["$name/$file"] = Join-Path $root "extension/$file"
     }
-    $windowsZip = Join-Path $dist "$name-windows-x64.zip"
+    # The profile links to this asset through releases/latest/download.
+    # Keep the extracted folder and the VSIX versioned for side-by-side downloads.
+    $windowsZip = Join-Path $dist 'vscode-stickers-windows-x64.zip'
+    $readme = Get-Content -Raw -Encoding utf8 -LiteralPath 'README.md'
+    $release = 'https://github.com/jonathan0626/vscode-stickers/releases'
+    foreach ($file in @([IO.Path]::GetFileName($vsix), [IO.Path]::GetFileName($windowsZip), 'SHA256SUMS.txt')) {
+        if (!$readme.Contains("$release/download/v$version/$file")) { throw "Missing README download for $file" }
+    }
+    if (!$readme.Contains("$release/tag/v$version")) { throw "Missing release notes for $version" }
     Write-StickerArchive $windowsZip $bundle
     $checksums = foreach ($package in $vsix,$windowsZip) {
         $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
