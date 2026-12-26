@@ -24,6 +24,16 @@ function createProcess(executable, dir, warn, start = spawn) {
   function clearProbe(run) {
     clearTimeout(run.probe);
     run.probe = undefined;
+    run.pendingPing = false;
+  }
+
+  function probe(run) {
+    // Bound a stalled pipe, but start the paint deadline afresh once the
+    // helper can actually receive a ping.
+    clearProbe(run);
+    run.probe = later(() => fail(run, 'helperTimeout'), 4000);
+    if (run.blocked) run.pendingPing = true;
+    else write(run, 'ping');
   }
 
   // Probe the drawing loop, not its stdin thread. Use a fresh grace period
@@ -32,8 +42,7 @@ function createProcess(executable, dir, warn, start = spawn) {
     if (run.probe || desired === 'hide' || run.stopping) return;
     run.probe = later(() => {
       if (active !== run || run.stopping) return;
-      run.probe = later(() => fail(run, 'helperTimeout'), 4000);
-      if (!run.blocked) write(run, 'ping');
+      probe(run);
     }, 8000);
   }
 
@@ -139,6 +148,7 @@ function createProcess(executable, dir, warn, start = spawn) {
         input.once('drain', () => {
           if (run !== active || run.stopping) return;
           run.blocked = false;
+          if (run.pendingPing) probe(run);
           flush();
         });
       }
