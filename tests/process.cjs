@@ -84,15 +84,10 @@ test('rapid toggles never overlap processes and only the latest visible selectio
 
 test('a full pipe retains one pending message and stops probing when hidden', (t) => {
   const { control, first, warnings, tick } = fixture(t);
-  const write = first.stdin.write.bind(first.stdin);
-  first.stdin.write = (line) => {
-    write(line);
-    return false;
-  };
+  const drain = blockPipe(first);
   for (let n = 0; n < 10000; n++) control.send('show ' + n);
   assert.deepEqual(first.lines, ['show first', 'show 0']);
-  first.stdin.write = write;
-  first.stdin.emit('drain');
+  drain();
   assert.equal(first.lines.at(-1), 'show 9999');
   tick(8000);
   first.stdout.write('visible\npong\n');
@@ -103,6 +98,61 @@ test('a full pipe retains one pending message and stops probing when hidden', (t
   assert.equal(first.lines.at(-1), 'hide');
   tick(1);
   assert.equal(first.lines.at(-1), 'quit');
+  assert.deepEqual(warnings, []);
+});
+
+function blockPipe(child) {
+  const write = child.stdin.write.bind(child.stdin);
+  child.stdin.write = (line) => {
+    write(line);
+    return false;
+  };
+  return () => {
+    child.stdin.write = write;
+    child.stdin.emit('drain');
+  };
+}
+
+test('a delayed drain gives the paint loop a full response window from the actual ping', (t) => {
+  const { control, first, warnings, tick } = fixture(t);
+  const drain = blockPipe(first);
+  control.send('show busy');
+  tick(8000);
+  control.send('show next');
+  control.send('show latest');
+  tick(3999);
+  assert.equal(first.lines.at(-1), 'show busy');
+  drain();
+  assert.deepEqual(first.lines, ['show first', 'show busy', 'ping', 'show latest']);
+  tick(3999);
+  first.stdout.write('visible\npong\n');
+  tick(8000);
+  assert.equal(first.lines.at(-1), 'ping');
+  assert.equal(control.isPaused(), false);
+  assert.deepEqual(warnings, []);
+});
+
+test('a permanently blocked pipe still times out without sending a probe after shutdown', (t) => {
+  const { control, first, warnings, tick } = fixture(t);
+  const drain = blockPipe(first);
+  control.send('show busy');
+  tick(8000);
+  tick(4000);
+  assert.equal(control.isPaused(), true);
+  drain();
+  assert.deepEqual(first.lines, ['show first', 'show busy', 'quit']);
+  assert.deepEqual(warnings, ['helperTimeout']);
+});
+
+test('hiding the overlay cancels a pending probe even if the pipe later drains', (t) => {
+  const { control, first, warnings, tick } = fixture(t);
+  const drain = blockPipe(first);
+  control.send('show busy');
+  tick(8000);
+  control.send('hide');
+  drain();
+  tick(4000);
+  assert.deepEqual(first.lines, ['show first', 'show busy', 'hide']);
   assert.deepEqual(warnings, []);
 });
 
